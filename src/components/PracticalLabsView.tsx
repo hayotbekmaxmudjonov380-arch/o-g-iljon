@@ -30,7 +30,7 @@ const PRACTICAL_ICONS: Record<PracticalLabId, typeof Atom> = {
 
 export default function PracticalLabsView({
   onBack,
-  theme = 'dark',
+  theme = 'light',
 }: PracticalLabsViewProps) {
   const [selectedId, setSelectedId] = useState<PracticalLabId | null>(null);
   const activeLab = getPracticalLabById(selectedId);
@@ -47,7 +47,7 @@ export default function PracticalLabsView({
                 <ActiveIcon size={16} strokeWidth={2} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <div className="text-xs font-mono-tabular text-sky-700/85 dark:text-sky-300/85">
+                <div className="text-xs font-mono-tabular text-[#2563EB] dark:text-[#60A5FA]">
                   Laboratoriya · 01 · {activeLab.code} · {activeLab.grade}-sinf
                 </div>
                 <h2 className="fizlab-neo-heading text-base sm:text-lg leading-snug">
@@ -67,14 +67,14 @@ export default function PracticalLabsView({
           </div>
 
           <div className="fizlab-neo-well mt-4 !p-3">
-            <div className="flex items-start gap-2 text-xs leading-snug text-slate-700 dark:text-slate-300">
+            <div className="flex items-start gap-2 text-xs leading-snug text-[var(--gd-muted)]">
               <ClipboardList
                 size={14}
-                className="mt-0.5 shrink-0 text-sky-600 dark:text-sky-400"
+                className="mt-0.5 shrink-0 text-[#2563EB] dark:text-[#60A5FA]"
                 aria-hidden="true"
               />
               <p>
-                <span className="font-semibold text-slate-900 dark:text-white">
+                <span className="font-semibold text-[var(--gd-ink)]">
                   Ishning maqsadi:{' '}
                 </span>
                 {activeLab.goal}
@@ -97,23 +97,23 @@ export default function PracticalLabsView({
               <span className="fizlab-neo-icon !h-8 !w-8">
                 <FlaskConical size={14} aria-hidden="true" />
               </span>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-[var(--gd-ink)]">
                 Nazariy eslatma
               </h3>
             </div>
-            <div className="rounded-xl bg-sky-500/10 px-3 py-2 font-mono-tabular text-[12px] font-semibold text-sky-900 dark:text-sky-200">
+            <div className="rounded-xl border border-[#2563EB]/20 dark:border-[#60A5FA]/25 bg-[#2563EB]/10 dark:bg-[#60A5FA]/12 px-3 py-2 font-mono-tabular text-[12px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
               {activeLab.formula}
             </div>
-            <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+            <ul className="mt-2.5 space-y-1.5 text-xs leading-relaxed text-[var(--gd-muted)]">
               {activeLab.theory.map((item) => (
                 <li key={item} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500/80" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB] dark:bg-[#60A5FA]" />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
-            <div className="mt-3 pt-2.5 border-t border-slate-900/10 dark:border-white/10 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-              <span className="font-semibold text-sky-800 dark:text-sky-300">
+            <div className="mt-3 pt-2.5 border-t border-[var(--gd-line)] text-xs leading-relaxed text-[var(--gd-muted)]">
+              <span className="font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                 Xulosa:{' '}
               </span>
               {activeLab.conclusion}
@@ -125,20 +125,20 @@ export default function PracticalLabsView({
               <span className="fizlab-neo-icon !h-8 !w-8">
                 <Compass size={14} aria-hidden="true" />
               </span>
-              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-semibold text-[var(--gd-ink)]">
                 Jihozlar va bajarish tartibi
               </h3>
             </div>
-            <div className="mb-3 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
-              <span className="font-semibold text-slate-900 dark:text-white">
+            <div className="mb-3 text-xs leading-relaxed text-[var(--gd-muted)]">
+              <span className="font-semibold text-[var(--gd-ink)]">
                 Kerakli jihozlar:{' '}
               </span>
               {activeLab.equipment.join(' · ')}
             </div>
-            <ol className="space-y-1.5 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+            <ol className="space-y-1.5 text-xs leading-relaxed text-[var(--gd-muted)]">
               {activeLab.steps.map((step, index) => (
                 <li key={step} className="flex items-start gap-2">
-                  <span className="mt-0.5 grid h-4 w-4 shrink-0 place-content-center rounded-full bg-sky-500/15 font-mono-tabular text-[10px] font-semibold text-sky-700 dark:text-sky-300">
+                  <span className="mt-0.5 grid h-4 w-4 shrink-0 place-content-center rounded-full bg-[#2563EB]/14 dark:bg-[#60A5FA]/16 font-mono-tabular text-[10px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                     {index + 1}
                   </span>
                   <span>{step}</span>
@@ -160,7 +160,7 @@ export default function PracticalLabsView({
               <Compass size={16} strokeWidth={2} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <div className="text-xs font-mono-tabular text-sky-700/85 dark:text-sky-300/85">
+              <div className="text-xs font-mono-tabular text-[#2563EB] dark:text-[#60A5FA]">
                 Laboratoriya · 01
               </div>
               <h2 className="fizlab-neo-heading text-base sm:text-lg leading-snug">
@@ -179,7 +179,7 @@ export default function PracticalLabsView({
           </button>
         </div>
 
-        <p className="mb-4 text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+        <p className="mb-4 text-xs sm:text-sm leading-relaxed text-[var(--gd-muted)]">
           9-sinf fizika darsligidagi amaliy mashg‘ulotlar asosida tuzilgan
           interaktiv topshiriqlar. Har bir ishni saytning o‘zida bajarib,
           natijani darhol tekshirish mumkin.
@@ -202,7 +202,7 @@ export default function PracticalLabsView({
                       <Icon size={16} strokeWidth={2} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-xs font-mono-tabular text-sky-700/85 dark:text-sky-300/85">
+                      <div className="text-xs font-mono-tabular text-[#2563EB] dark:text-[#60A5FA]">
                         {lab.code} · {lab.grade}-sinf
                       </div>
                       <div className="fizlab-neo-heading text-sm sm:text-base leading-snug mt-0.5">
@@ -212,16 +212,16 @@ export default function PracticalLabsView({
                   </div>
                   <ChevronRight
                     size={16}
-                    className="text-sky-600 dark:text-sky-400 opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 shrink-0 mt-1"
+                    className="text-[#2563EB] dark:text-[#60A5FA] opacity-75 transition-transform duration-150 group-hover:translate-x-0.5 shrink-0 mt-1"
                     aria-hidden="true"
                   />
                 </div>
 
                 <div className="fizlab-neo-well !p-3 mt-auto flex flex-col justify-between gap-2.5">
-                  <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                  <p className="text-xs leading-relaxed text-[var(--gd-muted)]">
                     {lab.goal}
                   </p>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                     <CheckCircle2 size={13} aria-hidden="true" />
                     <span>Mashg‘ulotni boshlash</span>
                   </div>

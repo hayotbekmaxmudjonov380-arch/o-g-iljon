@@ -955,44 +955,37 @@ export class MoleculeFilmSceneEngine {
 
   public setTheme(theme: FizLabTheme) {
     this.theme = theme;
-    const isLight = theme === 'light';
-    const bgHex = isLight ? 0xdcebf5 : 0x050a1c;
+    const bgHex = 0x050a1c;
 
     if (this.scene.background instanceof THREE.Color) {
       this.scene.background.setHex(bgHex);
     }
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.setHex(bgHex);
-      this.scene.fog.density = isLight ? 0.016 : 0.025;
+      this.scene.fog.density = 0.023;
     }
 
-    this.hemiLight.color.setHex(isLight ? 0xffffff : 0xbae6fd);
-    this.hemiLight.groundColor.setHex(isLight ? 0xc7d8ea : 0x0f172a);
-    this.hemiLight.intensity = isLight ? 1.18 : 0.9;
+    this.hemiLight.color.setHex(0xdbeafe);
+    this.hemiLight.groundColor.setHex(0x0f172a);
+    this.hemiLight.intensity = 0.94;
 
-    this.benchMat.color.setHex(isLight ? 0xd0e2f2 : 0x0b1224);
-    this.benchMat.roughness = isLight ? 0.65 : 0.76;
-    this.benchRingMat.color.setHex(isLight ? 0x0077e6 : 0x2e9bff);
-    this.benchRingMat.opacity = isLight ? 0.32 : 0.25;
+    this.benchMat.color.setHex(0x0b1224);
+    this.benchMat.roughness = 0.74;
+    this.benchRingMat.color.setHex(0x38bdf8);
+    this.benchRingMat.opacity = 0.28;
 
-    this.darkAnodizedMat.color.setHex(isLight ? 0x334155 : 0x1e293b);
-    this.ceramicMat.color.setHex(isLight ? 0xdbeafe : 0x0f172a);
-    this.waterMat.color.setHex(isLight ? 0x38bdf8 : 0x0284c7);
-    this.waterMat.opacity = isLight ? 0.56 : 0.64;
+    this.darkAnodizedMat.color.setHex(0x1e293b);
+    this.ceramicMat.color.setHex(0x0f172a);
+    this.waterMat.color.setHex(0x0284c7);
+    this.waterMat.opacity = 0.64;
 
-    this.glassMat.color.setHex(isLight ? 0x93c5fd : 0xdbeafe);
-    this.glassMat.opacity = this.isSoftwareGl
-      ? isLight
-        ? 0.3
-        : 0.24
-      : isLight
-      ? 0.36
-      : 0.34;
+    this.glassMat.color.setHex(0xdbeafe);
+    this.glassMat.opacity = this.isSoftwareGl ? 0.24 : 0.34;
 
-    this.rulerMat.map = isLight ? this.rulerTexLight : this.rulerTexDark;
+    this.rulerMat.map = this.rulerTexDark;
     this.rulerMat.needsUpdate = true;
 
-    this.renderer.toneMappingExposure = isLight ? 1.16 : 1.1;
+    this.renderer.toneMappingExposure = 1.14;
   }
 
   private handleResize = () => {

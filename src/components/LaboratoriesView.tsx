@@ -1,25 +1,37 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
   Activity,
   ArrowLeft,
-  BookOpen,
+  Atom,
+  Bell,
   Box,
   Camera,
+  CheckCircle2,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
-  ClipboardList,
+  Compass,
+  Eye,
   FlaskConical,
   Gauge,
+  HelpCircle,
+  Layers,
+  LayoutGrid,
   Library,
+  Loader2,
   LogOut,
   Pause,
   Play,
   RotateCcw,
+  Search,
+  ShieldCheck,
   Snowflake,
   Sparkles,
-  Video,
+  X,
+  Zap,
 } from 'lucide-react';
 import {
   adjustableGlassStyles,
@@ -28,40 +40,38 @@ import {
 } from '@/components/ui/adjustable-glass-dashboard';
 import { LAB_EXPERIMENTS } from '../data/molecularPhysicsData';
 import {
+  BRANCH_CURRICULA,
+  getTestChaptersForBranch,
+  PHYSICS_BRANCHES,
+  type BranchModuleId,
+  type PhysicsBranchId,
+  type TajribaMode,
+} from '../data/physicsBranchesData';
+import {
   CameraPreset,
   MolecularLabEngine,
 } from '../three/MolecularLabEngine';
 import { FizLabTheme, LabExperimentId, LabTelemetry } from '../types/fizlab';
+import { auth } from '../boshqaruv paneli/firebaseClient';
+import {
+  acknowledgeStudentFeedback,
+  subscribeAssignments,
+  subscribeTeacherFeedbackForUser,
+} from '../boshqaruv paneli/teacherService';
+import type {
+  TeacherAssignmentRecord,
+  TeacherFeedbackRecord,
+} from '../boshqaruv paneli/teacherStatsUtils';
 import AiSectionView from './AiSectionView';
-import LaboratorySectionsView from './LaboratorySectionsView';
+import BranchDetailWorkspace from './BranchDetailWorkspace';
 import LibraryView from './LibraryView';
-import type { LaboratorySubSectionId } from '../data/laboratorySectionsData';
 import type { LibraryGrade } from '../data/libraryBooksData';
-import SimulationChaptersView from './SimulationChaptersView';
-import TestsGradesView, { type TestGrade } from './TestsGradesView';
 import ThemeToggle from './ThemeToggle';
-import TheoryGradesView, { type TheoryGrade } from './TheoryGradesView';
-
-import theoryImg from '../assets/images/theory_physics_lesson_1794766163206.jpg';
-import videoImg from '../assets/images/video_physics_lecture_1794766163559.jpg';
-import testsImg from '../assets/images/physics_quiz_test_1794766165407.jpg';
-import libraryImg from '../assets/images/physics_digital_library_1794766164428.jpg';
-import simulationImg from '../assets/images/physics_3d_simulation_1794845647265.jpg';
-import laboratoryImg from '../assets/images/physics_laboratory_work_1795545684004.jpg';
-import aiImg from '../assets/images/ai_physics_assistant_1794766165894.jpg';
 
 gsap.registerPlugin(useGSAP);
 
-type LabSectionTab =
-  | 'all'
-  | 'theory'
-  | 'video'
-  | 'tests'
-  | 'library'
-  | 'simulation'
-  | 'laboratory'
-  | 'ai';
 type LabViewMode = 'sections' | 'simulator';
+type DockTabId = 'sections' | 'simulator' | 'library' | 'ai' | 'teacher';
 
 interface LaboratoriesViewProps {
   activeLab: LabExperimentId;
@@ -72,65 +82,72 @@ interface LaboratoriesViewProps {
   viewMode?: LabViewMode;
   onChangeViewMode?: (mode: LabViewMode) => void;
   onAiModeChange?: (isAiOpen: boolean) => void;
+  onOpenTeacherPanel?: () => void;
 }
 
-const LAB_MODULE_SECTIONS: {
-  id: Exclude<LabSectionTab, 'all'>;
-  title: string;
-  icon: typeof BookOpen;
-  image: string;
-  imageAlt: string;
-}[] = [
-  {
-    id: 'theory',
-    title: 'Darsning nazariy qismi',
-    icon: BookOpen,
-    image: theoryImg,
-    imageAlt: 'Darsning nazariy qismi — molekulyar fizika darsligi',
-  },
-  {
-    id: 'video',
-    title: 'Video darslik',
-    icon: Video,
-    image: videoImg,
-    imageAlt: 'Video darslik — interaktiv fizika videomashg‘uloti',
-  },
-  {
-    id: 'tests',
-    title: 'Testlar qismi',
-    icon: ClipboardList,
-    image: testsImg,
-    imageAlt: 'Testlar qismi — nazorat savollari va taymer',
-  },
-  {
-    id: 'library',
-    title: 'Kutubxona',
-    icon: Library,
-    image: libraryImg,
-    imageAlt: 'Kutubxona — fizika adabiyotlari va prizma modeli',
-  },
-  {
-    id: 'simulation',
-    title: 'Simulyatsiya',
-    icon: Box,
-    image: simulationImg,
-    imageAlt: 'Simulyatsiya — fizika bo‘limlarining 3D grafik animatsiyalari',
-  },
-  {
-    id: 'laboratory',
-    title: 'Laboratoriya',
-    icon: FlaskConical,
-    image: laboratoryImg,
-    imageAlt: 'Laboratoriya — fizika tajribalari va o‘lchov asboblari',
-  },
-  {
-    id: 'ai',
-    title: 'AI',
-    icon: Sparkles,
-    image: aiImg,
-    imageAlt: 'AI — sun’iy intellekt fizika yordamchisi',
-  },
-];
+const BRANCH_ICONS: Record<PhysicsBranchId, typeof Atom> = {
+  mexanika: Compass,
+  molekulyar: FlaskConical,
+  elektr: Zap,
+  optika: Eye,
+  atom: Atom,
+  boshqa: Layers,
+};
+
+function BranchSchematicVisual({ branchId }: { branchId: PhysicsBranchId }) {
+  if (branchId === 'mexanika') {
+    return (
+      <img
+        src="/card.png"
+        alt="Mexanika — Nyuton qonunlari va mexanik tebranishlar tasviri"
+        className="w-full h-full object-contain rounded-[14px] block select-none"
+      />
+    );
+  }
+  if (branchId === 'molekulyar') {
+    return (
+      <img
+        src="/card4.jpg"
+        alt="Molekulyar fizika — 3D molekula modeli tasviri"
+        className="w-full h-full object-cover object-center rounded-[14px] block select-none"
+      />
+    );
+  }
+  if (branchId === 'elektr') {
+    return (
+      <img
+        src="/card2.png"
+        alt="Elektr va magnetizm — magnit maydon va elektr zanjiri tasviri"
+        className="w-full h-full object-contain rounded-[14px] block select-none"
+      />
+    );
+  }
+  if (branchId === 'optika') {
+    return (
+      <img
+        src="/card3.jpg"
+        alt="Optika — shisha prizmada yorug‘lik dispersiyasi tasviri"
+        className="w-full h-full object-contain rounded-[14px] block select-none"
+      />
+    );
+  }
+  if (branchId === 'atom') {
+    return (
+      <img
+        src="/card5.png"
+        alt="Atom va yadro fizikasi — yadro tuzilishi va E = mc² tasviri"
+        className="w-full h-full object-contain rounded-[14px] block select-none"
+      />
+    );
+  }
+  return (
+    <img
+      src="/card6.jpg"
+      alt="Boshqa bo‘limlar — fizika formulalari, tajriba va astronomiya tasviri"
+      className="w-full h-full object-contain bg-[#09182E] rounded-[14px] block select-none"
+    />
+  );
+}
 
 const INITIAL_TELEMETRY: LabTelemetry = {
   temperatureK: 300,
@@ -155,22 +172,22 @@ const LAB_ICONS: Record<LabExperimentId, typeof Gauge> = {
 
 const LAB_GLASS_DEFAULT = (theme: FizLabTheme): GlassSettings =>
   normalizeGlassSettings({
-    blur: 16,
-    opacity: theme === 'dark' ? 0.56 : 0.44,
-    saturation: 1.25,
-    edge: 0.78,
-    tint: theme === 'dark' ? '#16244A' : '#EEF7FF',
+    blur: 14,
+    opacity: theme === 'dark' ? 0.68 : 0.62,
+    saturation: 1.2,
+    edge: 0.72,
+    tint: theme === 'dark' ? '#0f172a' : '#ffffff',
   });
 
 function LiveSpeedHistogram({ bins }: { bins: number[] }) {
   const maxVal = Math.max(1, ...bins);
   return (
     <div className="w-full">
-      <div className="flex items-center justify-between text-[11px] text-[var(--gw-muted)] mb-1">
+      <div className="flex items-center justify-between text-[11px] text-[var(--gd-muted)] mb-1">
         <span>Tezlik taqsimoti f(v)</span>
         <span className="font-mono-tabular">0 → 1400 m/s</span>
       </div>
-      <div className="flex items-end gap-1 h-12 rounded-xl bg-slate-900/[0.06] dark:bg-[#060a14]/75 border border-[var(--gw-line)] px-2 py-1.5">
+      <div className="flex items-end gap-1 h-12 rounded-xl bg-[var(--gd-inner)] border border-[var(--gd-line)] px-2 py-1.5">
         {bins.map((count, i) => {
           const hPct = Math.max(8, Math.round((count / maxVal) * 100));
           const isFast = i >= 7;
@@ -179,8 +196,8 @@ function LiveSpeedHistogram({ bins }: { bins: number[] }) {
               key={i}
               className={`flex-1 rounded-sm transition-all duration-150 ${
                 isFast
-                  ? 'bg-amber-600/85 dark:bg-amber-400/85'
-                  : 'bg-sky-600/85 dark:bg-sky-400/85'
+                  ? 'bg-[#DC2626] dark:bg-[#F87171]'
+                  : 'bg-[#2563EB] dark:bg-[#60A5FA]'
               }`}
               style={{ height: `${hPct}%` }}
             />
@@ -188,6 +205,82 @@ function LiveSpeedHistogram({ bins }: { bins: number[] }) {
         })}
       </div>
     </div>
+  );
+}
+
+interface DockItemSpec {
+  id: DockTabId;
+  label: string;
+  short: string;
+  icon: typeof LayoutGrid;
+}
+
+function WorkspaceDock({
+  activeTab,
+  side = false,
+  items,
+  onSelect,
+}: {
+  activeTab: DockTabId;
+  side?: boolean;
+  items: DockItemSpec[];
+  onSelect: (id: DockTabId) => void;
+}) {
+  const navRef = useRef<HTMLElement>(null);
+  const markerRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const container = navRef.current;
+    const indicator = markerRef.current;
+    if (!container || !indicator) return;
+
+    const adjust = () => {
+      const current = container.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!current) return;
+      indicator.style.width = `${current.offsetWidth}px`;
+      indicator.style.height = `${current.offsetHeight}px`;
+      indicator.style.transform = `translate(${current.offsetLeft}px, ${current.offsetTop}px)`;
+      indicator.dataset.ready = 'true';
+    };
+
+    const observer = new ResizeObserver(adjust);
+    observer.observe(container);
+    container.querySelectorAll('button[data-dock-item]').forEach((el) => observer.observe(el));
+    adjust();
+    return () => observer.disconnect();
+  }, [activeTab, items.length]);
+
+  return (
+    <nav
+      ref={navRef}
+      className={side ? 'gd-dock gd-dock-side' : 'gd-dock gd-dock-bottom'}
+      aria-label={side ? 'Ishchi maydon yorliqlari' : 'Ishchi maydon bo‘limlari'}
+    >
+      <span ref={markerRef} className="gd-dock-indicator" aria-hidden="true" />
+      {items.map(({ id, label, short, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          data-dock-item={id}
+          aria-label={label}
+          aria-current={activeTab === id ? 'page' : undefined}
+          onClick={() => onSelect(id)}
+        >
+          <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
+          <span className="gd-dock-text" aria-hidden="true">
+            {label}
+          </span>
+          <span className="gd-dock-short" aria-hidden="true">
+            {short}
+          </span>
+          {side && (
+            <span className="gd-dock-tip" aria-hidden="true">
+              {label}
+            </span>
+          )}
+        </button>
+      ))}
+    </nav>
   );
 }
 
@@ -200,26 +293,75 @@ export default function LaboratoriesView({
   viewMode: controlledViewMode,
   onChangeViewMode,
   onAiModeChange,
+  onOpenTeacherPanel,
 }: LaboratoriesViewProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const hudRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<MolecularLabEngine | null>(null);
+  const quickSearchInputRef = useRef<HTMLInputElement | null>(null);
 
   const viewMode: LabViewMode = controlledViewMode ?? 'sections';
-  const [activeModuleTab, setActiveModuleTab] = useState<LabSectionTab>('all');
-  const [selectedTheoryGrade, setSelectedTheoryGrade] =
-    useState<TheoryGrade | null>(null);
-  const [selectedTestGrade, setSelectedTestGrade] =
-    useState<TestGrade | null>(null);
+  const [selectedBranchId, setSelectedBranchId] =
+    useState<PhysicsBranchId | null>(null);
+  const [activeBranchModule, setActiveBranchModule] =
+    useState<BranchModuleId | null>(null);
+  const [tajribaMode, setTajribaMode] = useState<TajribaMode | null>(null);
+  const [quickOverlay, setQuickOverlay] = useState<'none' | 'library' | 'ai'>('none');
   const [selectedLibraryGrade, setSelectedLibraryGrade] =
     useState<LibraryGrade | null>(null);
-  const [selectedSimulationChapterId, setSelectedSimulationChapterId] =
-    useState<string | null>(null);
-  const [selectedLabSubSectionId, setSelectedLabSubSectionId] =
-    useState<LaboratorySubSectionId | null>(null);
+  const [studentAssignments, setStudentAssignments] = useState<
+    TeacherAssignmentRecord[]
+  >([]);
+  const [studentFeedbacks, setStudentFeedbacks] = useState<
+    TeacherFeedbackRecord[]
+  >([]);
+  const [showNoticesDrawer, setShowNoticesDrawer] = useState(false);
+  const [quickModalOpen, setQuickModalOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState('');
 
-  const isAiOpen = viewMode === 'sections' && activeModuleTab === 'ai';
+  useEffect(() => {
+    let unsubAsgn: (() => void) | null = null;
+    let unsubFb: (() => void) | null = null;
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      unsubAsgn?.();
+      unsubFb?.();
+      if (!user || !user.emailVerified) {
+        setStudentAssignments([]);
+        setStudentFeedbacks([]);
+        return;
+      }
+      unsubAsgn = subscribeAssignments(false, setStudentAssignments, () => {});
+      unsubFb = subscribeTeacherFeedbackForUser(
+        user.uid,
+        setStudentFeedbacks,
+        () => {}
+      );
+    });
+    return () => {
+      unsubAuth();
+      unsubAsgn?.();
+      unsubFb?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!quickModalOpen) return;
+    const timer = window.setTimeout(() => quickSearchInputRef.current?.focus(), 40);
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') setQuickModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [quickModalOpen]);
+
+  const unreadFeedbackCount = studentFeedbacks.filter((f) => !f.acknowledged).length;
+  const totalTeacherNoticeCount = studentAssignments.length + unreadFeedbackCount;
+
+  const isAiOpen = viewMode === 'sections' && quickOverlay === 'ai';
 
   useEffect(() => {
     onAiModeChange?.(isAiOpen);
@@ -231,7 +373,9 @@ export default function LaboratoriesView({
   const [moleculeCount, setMoleculeCount] = useState(110);
   const [paused, setPaused] = useState(false);
   const [dockOpen, setDockOpen] = useState(true);
-  const [contextLost, setContextLost] = useState(false);
+  const [simState, setSimState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [engineNonce, setEngineNonce] = useState(0);
+  const [showSimHelp, setShowSimHelp] = useState(false);
   const [telemetry, setTelemetry] = useState<LabTelemetry>(INITIAL_TELEMETRY);
   const [activeCam, setActiveCam] = useState<CameraPreset>('overview');
 
@@ -240,50 +384,64 @@ export default function LaboratoriesView({
   const currentMeta =
     LAB_EXPERIMENTS.find((e) => e.id === activeLab) ?? LAB_EXPERIMENTS[0];
 
-  const visibleEmptySections =
-    activeModuleTab === 'all'
-      ? LAB_MODULE_SECTIONS
-      : LAB_MODULE_SECTIONS.filter((sec) => sec.id === activeModuleTab);
-
   // Mount Three.js engine only when in 3D simulator mode
   useEffect(() => {
     if (viewMode !== 'simulator') return;
     const container = mountRef.current;
     if (!container) return;
 
-    const engine = new MolecularLabEngine(
-      container,
-      {
-        mode: activeLab,
-        temperatureK,
-        volumeL,
-        moleculeCount,
-        paused,
-      },
-      (data) => setTelemetry(data),
-      theme
-    );
-    engineRef.current = engine;
+    setSimState('loading');
+    let engine: MolecularLabEngine | null = null;
+    try {
+      engine = new MolecularLabEngine(
+        container,
+        {
+          mode: activeLab,
+          temperatureK,
+          volumeL,
+          moleculeCount,
+          paused,
+        },
+        (data) => setTelemetry(data),
+        theme
+      );
+      engineRef.current = engine;
+    } catch {
+      setSimState('error');
+      return;
+    }
 
     const canvas = container.querySelector('canvas');
+    if (!canvas) {
+      setSimState('error');
+      engine.dispose();
+      engineRef.current = null;
+      return;
+    }
+
+    const rafId = window.requestAnimationFrame(() => {
+      setSimState('ready');
+    });
+
     const onLost = (e: Event) => {
       e.preventDefault();
-      setContextLost(true);
+      setSimState('error');
     };
     const onRestored = () => {
-      setContextLost(false);
+      setSimState('ready');
     };
-    canvas?.addEventListener('webglcontextlost', onLost);
-    canvas?.addEventListener('webglcontextrestored', onRestored);
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
 
     return () => {
-      canvas?.removeEventListener('webglcontextlost', onLost);
-      canvas?.removeEventListener('webglcontextrestored', onRestored);
-      engine.dispose();
+      window.cancelAnimationFrame(rafId);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+      engine?.dispose();
       engineRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewMode]);
+  }, [viewMode, engineNonce]);
 
   // Sync simulation parameters without recreating canvas
   useEffect(() => {
@@ -315,8 +473,8 @@ export default function LaboratoriesView({
             y: 0,
             opacity: 1,
             filter: 'blur(0px)',
-            duration: 0.48,
-            stagger: 0.045,
+            duration: 0.46,
+            stagger: 0.04,
             ease: 'power3.out',
             clearProps: 'transform,opacity,filter',
           }
@@ -326,7 +484,14 @@ export default function LaboratoriesView({
     },
     {
       scope: rootRef,
-      dependencies: [activeLab, viewMode, activeModuleTab, selectedTheoryGrade],
+      dependencies: [
+        activeLab,
+        viewMode,
+        selectedBranchId,
+        activeBranchModule,
+        tajribaMode,
+        quickOverlay,
+      ],
       revertOnUpdate: true,
     }
   );
@@ -370,36 +535,181 @@ export default function LaboratoriesView({
   };
 
   const handleGoHome = () => {
-    setSelectedTheoryGrade(null);
-    setSelectedTestGrade(null);
+    setSelectedBranchId(null);
+    setActiveBranchModule(null);
+    setTajribaMode(null);
+    setQuickOverlay('none');
     setSelectedLibraryGrade(null);
-    setSelectedSimulationChapterId(null);
-    setSelectedLabSubSectionId(null);
-    setActiveModuleTab('all');
     onChangeViewMode?.('sections');
   };
+
+  const dockItems = useMemo<DockItemSpec[]>(() => {
+    const base: DockItemSpec[] = [
+      { id: 'sections', label: 'Bosh sahifa', short: 'Bo‘limlar', icon: LayoutGrid },
+      { id: 'simulator', label: '3D laboratoriya', short: '3D lab', icon: Box },
+      { id: 'library', label: 'Kutubxona', short: 'Kutubxona', icon: Library },
+      { id: 'ai', label: 'AI ustoz', short: 'AI ustoz', icon: Sparkles },
+    ];
+    if (onOpenTeacherPanel) {
+      base.push({
+        id: 'teacher',
+        label: 'O‘qituvchi paneli',
+        short: 'Panel',
+        icon: ShieldCheck,
+      });
+    }
+    return base;
+  }, [onOpenTeacherPanel]);
+
+  const activeDockTab: DockTabId =
+    quickOverlay === 'library'
+      ? 'library'
+      : quickOverlay === 'ai'
+        ? 'ai'
+        : viewMode === 'simulator'
+          ? 'simulator'
+          : 'sections';
+
+  const handleDockSelect = (id: DockTabId) => {
+    if (id === 'sections') {
+      handleGoHome();
+      return;
+    }
+    if (id === 'simulator') {
+      setQuickOverlay('none');
+      onChangeViewMode?.('simulator');
+      return;
+    }
+    if (id === 'library') {
+      onChangeViewMode?.('sections');
+      setQuickOverlay('library');
+      return;
+    }
+    if (id === 'ai') {
+      onChangeViewMode?.('sections');
+      setQuickOverlay('ai');
+      return;
+    }
+    if (id === 'teacher') {
+      onOpenTeacherPanel?.();
+    }
+  };
+
+  const quickEntries = useMemo(() => {
+    const list: {
+      id: string;
+      title: string;
+      subtitle: string;
+      icon: typeof Atom;
+      run: () => void;
+    }[] = [
+      ...PHYSICS_BRANCHES.map((b) => ({
+        id: `branch-${b.id}`,
+        title: `${b.orderLabel}. ${b.title}`,
+        subtitle: b.subtitle,
+        icon: BRANCH_ICONS[b.id],
+        run: () => {
+          setQuickOverlay('none');
+          onChangeViewMode?.('sections');
+          setSelectedBranchId(b.id);
+          setActiveBranchModule(null);
+          setTajribaMode(null);
+        },
+      })),
+      {
+        id: 'action-sim',
+        title: '3D Molekulyar Laboratoriya',
+        subtitle: 'Real vaqtli gaz qonunlari, Broun harakati va Maksvell stendlari',
+        icon: Box,
+        run: () => {
+          setQuickOverlay('none');
+          onChangeViewMode?.('simulator');
+        },
+      },
+      {
+        id: 'action-lib',
+        title: 'Elektron kutubxona (7–11-sinf)',
+        subtitle: 'Fizika darsliklari PDF o‘quvchisi va boblar mundarijasi',
+        icon: Library,
+        run: () => {
+          onChangeViewMode?.('sections');
+          setQuickOverlay('library');
+        },
+      },
+      {
+        id: 'action-ai',
+        title: 'FizLab AI Ustoz (Gemini)',
+        subtitle: 'Masalalar yechish, rasm tahlili va formulalarni tushuntirish',
+        icon: Sparkles,
+        run: () => {
+          onChangeViewMode?.('sections');
+          setQuickOverlay('ai');
+        },
+      },
+    ];
+    if (onOpenTeacherPanel) {
+      list.push({
+        id: 'action-teacher',
+        title: 'O‘qituvchi boshqaruv paneli',
+        subtitle: 'O‘quvchilar faolligi, test natijalari va vazifalar monitoringi',
+        icon: ShieldCheck,
+        run: () => onOpenTeacherPanel(),
+      });
+    }
+    const q = quickQuery.trim().toLowerCase();
+    if (!q) return list;
+    return list.filter((item) =>
+      `${item.title} ${item.subtitle}`.toLowerCase().includes(q)
+    );
+  }, [quickQuery, onChangeViewMode, onOpenTeacherPanel]);
+
+  const contextTitle =
+    viewMode === 'sections'
+      ? quickOverlay === 'library'
+        ? 'Kutubxona (7–11-sinf)'
+        : selectedBranchId
+          ? PHYSICS_BRANCHES.find((b) => b.id === selectedBranchId)?.title ?? 'Fizika bo‘limlari'
+          : 'Fizika bo‘limlari'
+      : `${currentMeta.code} · ${currentMeta.shortTitle}`;
+
+  const promptPlaceholder =
+    quickOverlay === 'library'
+      ? 'Qaysi sinf darsligini ochamiz?'
+      : selectedBranchId
+        ? `${PHYSICS_BRANCHES.find((b) => b.id === selectedBranchId)?.title} bo‘yicha tezkor o‘tish...`
+        : 'Fizika bo‘limi, 3D lab yoki AI ustozni qidiring...';
 
   const tempC = Math.round(temperatureK - 273.15);
 
   if (isAiOpen) {
-    return <AiSectionView onBack={() => setActiveModuleTab('all')} />;
+    return (
+      <AiSectionView
+        onBack={() => setQuickOverlay('none')}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
+        onGoHome={handleGoHome}
+      />
+    );
   }
 
   return (
     <div
       ref={rootRef}
       data-theme={theme}
-      className={`gw-root fizlab-gw-lab relative w-full h-full overflow-hidden rounded-[28px] border border-white/45 dark:border-white/14 ${
+      className={`gw-root fizlab-gw-lab relative w-full h-full ${
         viewMode === 'simulator'
-          ? 'bg-[#DCEBF5] dark:bg-[#050A1C]'
-          : 'glass-panel-subtle'
+          ? 'fizlab-3d-stage overflow-hidden rounded-[24px] sm:rounded-[28px] bg-[#060A14] border border-slate-700/80'
+          : 'overflow-visible'
       }`}
       style={
         {
           '--gw-blur': `${material.blur}px`,
           '--gw-opacity': material.opacity,
           '--gw-saturation': material.saturation,
-          '--gw-tint': `color-mix(in srgb, var(--color-background, Canvas) 72%, ${material.tint})`,
+          '--gw-tint':
+            viewMode === 'simulator'
+              ? 'rgba(15, 23, 42, 0.86)'
+              : `color-mix(in srgb, var(--gd-surface) 88%, ${material.tint})`,
           '--gw-edge': material.edge,
         } as CSSProperties
       }
@@ -416,83 +726,213 @@ export default function LaboratoriesView({
         />
       )}
 
-      {viewMode === 'simulator' && contextLost && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#DCEBF5]/90 dark:bg-[#050A1C]/90 p-6 text-center">
-          <div className="gw-glass rounded-2xl p-6 max-w-md space-y-2">
-            <div className="font-display text-lg font-bold text-[var(--gw-ink)]">
-              WebGL konteksti vaqtincha to‘xtatildi
+      {viewMode === 'simulator' && simState === 'loading' && (
+        <div
+          role="status"
+          className="absolute inset-0 z-30 flex items-center justify-center bg-[#060A14]/92 p-6 text-center"
+        >
+          <div className="flex flex-col items-center gap-2.5">
+            <Loader2 size={26} className="animate-spin text-[#60A5FA]" aria-hidden="true" />
+            <div className="font-display text-base font-bold text-white">
+              Yuklanmoqda…
             </div>
-            <p className="text-sm text-[var(--gw-muted)]">
-              Brauzer grafik resursni tiklamoqda. Zarurat bo‘lsa sahifani yangilang.
+            <p className="text-xs text-slate-300">
+              3D laboratoriya stendi ishga tushirilmoqda
             </p>
           </div>
         </div>
       )}
 
-      {/* Glass Workspace Overlay */}
-      <div
-        ref={hudRef}
-        className={`relative z-10 flex flex-col justify-between h-full p-3 sm:p-4 ${
-          viewMode === 'simulator' ? 'pointer-events-none' : 'overflow-y-auto'
-        }`}
-      >
-        {/* Top Section */}
-        <div
-          className={`flex flex-col gap-3 ${
-            viewMode === 'sections' ? 'flex-1 min-h-0' : ''
-          }`}
-        >
-          {/* Clean Soft-Shadow Topbar */}
-          <header
-            className={`pointer-events-auto gw-topbar gw-reveal shrink-0 ${
-              viewMode === 'sections'
-                ? 'fizlab-neo-topbar'
-                : 'gw-glass fizlab-topbar'
-            }`}
-          >
-            <div className="gw-brand">
+      {viewMode === 'simulator' && simState === 'error' && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#060A14]/95 p-6 text-center">
+          <div className="rounded-2xl border border-slate-700 bg-[#0F172A] p-6 max-w-md space-y-3 shadow-2xl">
+            <div className="font-display text-lg font-bold text-white">
+              3D laboratoriyani yuklab bo‘lmadi
+            </div>
+            <p className="text-sm text-slate-300 leading-relaxed">
+              WebGL grafik konteksti vaqtincha to‘xtatildi yoki brauzer tomonidan cheklandi.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
-                onClick={handleGoHome}
-                aria-label="Bosh sahifaga qaytish"
-                title="Bosh sahifaga qaytish"
-                className="fizlab-brand-home-btn"
+                onClick={() => setEngineNonce((n) => n + 1)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer transition-colors"
               >
-                <img
-                  src="/logo.png"
-                  alt="FizLab 3D"
-                  className="h-9 sm:h-10 w-auto object-contain shrink-0 select-none"
+                <RotateCcw size={13} aria-hidden="true" />
+                <span>Qayta urinish</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeViewMode?.('sections')}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-slate-600 bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <ArrowLeft size={13} aria-hidden="true" />
+                <span>Bo‘limlarga qaytish</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Workspace Shell */}
+      <div
+        ref={hudRef}
+        className={`relative z-10 flex flex-col h-full ${
+          viewMode === 'simulator'
+            ? 'pointer-events-none justify-between p-3 sm:p-4'
+            : 'gap-3 px-1 sm:px-4 md:px-6 pb-20 md:pb-7'
+        }`}
+      >
+        <header
+          className={`pointer-events-auto shrink-0 gw-reveal ${
+            viewMode === 'sections'
+              ? 'gd-top w-full max-w-[1340px] mx-auto'
+              : 'gw-topbar gw-glass fizlab-topbar'
+          }`}
+        >
+          {viewMode === 'sections' ? (
+            <>
+              <div className="flex items-center gap-2.5 min-w-0 pl-1">
+                <button
+                  type="button"
+                  onClick={handleGoHome}
+                  aria-label="Bosh sahifaga qaytish"
+                  title="Bosh sahifaga qaytish"
+                  className="fizlab-brand-home-btn shrink-0"
+                >
+                  <img
+                    src="/logo.png"
+                    alt="FizLab 3D logotipi"
+                    className="h-8 sm:h-9 w-auto object-contain select-none"
+                  />
+                </button>
+                <div className="min-w-0 hidden sm:block">
+                  <strong className="block text-[11px] font-extrabold uppercase tracking-[0.14em] text-[var(--gd-ink)] truncate">
+                    FIZLAB 3D
+                  </strong>
+                  <small className="block text-[10.5px] text-[var(--gd-muted)] truncate">
+                    {contextTitle}
+                  </small>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className="gd-ask"
+                aria-label="Tezkor qidiruv va o‘tish oynasini ochish"
+                onClick={() => {
+                  setQuickQuery('');
+                  setQuickModalOpen(true);
+                }}
+              >
+                <span className="gd-orb" aria-hidden="true" />
+                <span className="gd-prompt">{promptPlaceholder}</span>
+                <Search
+                  size={15}
+                  className="ml-auto shrink-0 text-[var(--gd-muted)]"
+                  aria-hidden="true"
                 />
               </button>
-              <span className="gw-brand-divider" />
-              <span className="gw-personal">
-                {viewMode === 'sections'
-                  ? 'O‘quv bo‘limlari'
-                  : `${currentMeta.code} · ${currentMeta.shortTitle}`}
-              </span>
-            </div>
 
-            <div className="gw-toolbar">
-              {viewMode === 'simulator' && (
+              <div className="flex items-center justify-end gap-1.5">
+                {onToggleTheme && (
+                  <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
+                )}
+
+                {totalTeacherNoticeCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowNoticesDrawer((v) => !v)}
+                    className="gd-icon-button gd-notices"
+                    title="O‘qituvchi topshiriqlari va izohlari"
+                    aria-label="O‘qituvchi topshiriqlari va izohlari"
+                  >
+                    <Bell size={16} aria-hidden="true" />
+                    <span className="gd-notices-dot" aria-hidden="true" />
+                  </button>
+                )}
+
+                {onOpenTeacherPanel && (
+                  <button
+                    type="button"
+                    onClick={onOpenTeacherPanel}
+                    className="gd-secondary-pill !min-h-[40px] !px-3 !hidden lg:!inline-flex"
+                    title="O‘qituvchi boshqaruv paneli"
+                  >
+                    <ShieldCheck
+                      size={15}
+                      className="text-[#2563EB] dark:text-[#60A5FA]"
+                      aria-hidden="true"
+                    />
+                    <span>O‘qituvchi paneli</span>
+                  </button>
+                )}
+
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    title="Tizimdan chiqish"
+                    aria-label="Tizimdan chiqish"
+                    className="fizlab-logout-orb"
+                  >
+                    <LogOut size={15} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="gw-brand">
+                <button
+                  type="button"
+                  onClick={handleGoHome}
+                  aria-label="Bosh sahifaga qaytish"
+                  title="Bosh sahifaga qaytish"
+                  className="fizlab-brand-home-btn"
+                >
+                  <img
+                    src="/logo.png"
+                    alt="FizLab 3D logotipi"
+                    className="h-8 sm:h-9 w-auto object-contain select-none"
+                  />
+                </button>
+                <span className="gw-brand-divider" />
+                <span className="gw-personal">{contextTitle}</span>
+              </div>
+
+              <div className="gw-toolbar">
+                <button
+                  type="button"
+                  onClick={() => onChangeViewMode?.('sections')}
+                  title="Bosh sahifa bo‘limlariga qaytish"
+                  className="gd-secondary-pill !min-h-[34px] !px-3"
+                >
+                  <ArrowLeft size={13} aria-hidden="true" />
+                  <span>Bosh sahifa</span>
+                </button>
+
                 <div
                   className="gw-segment"
                   role="group"
                   aria-label="Kamera ko‘rinishlari"
                 >
-                  <span className="hidden md:inline-flex items-center gap-1 px-2 text-[11px] text-[var(--gw-muted)]">
+                  <span className="hidden md:inline-flex items-center gap-1 px-2 text-[11px] text-slate-300">
                     <Camera size={13} aria-hidden="true" />
                     <span>Kamera</span>
                   </span>
                   {(
                     [
-                      { id: 'overview', label: 'Umumiy' },
-                      { id: 'top', label: 'Yuqori' },
-                      { id: 'closeup', label: 'Yaqin' },
-                    ] as { id: CameraPreset; label: string }[]
+                      { id: 'overview', label: 'Umumiy', hint: 'Umumiy kamera rakursi' },
+                      { id: 'top', label: 'Yuqori', hint: 'Yuqoridan kamera rakursi' },
+                      { id: 'closeup', label: 'Yaqin', hint: 'Yaqin kamera rakursi' },
+                    ] as { id: CameraPreset; label: string; hint: string }[]
                   ).map((cam) => (
                     <button
                       key={cam.id}
                       type="button"
+                      title={cam.hint}
+                      aria-label={cam.hint}
                       aria-pressed={activeCam === cam.id}
                       onClick={() => handlePreset(cam.id)}
                       className="text-xs font-medium whitespace-nowrap"
@@ -501,184 +941,320 @@ export default function LaboratoriesView({
                     </button>
                   ))}
                 </div>
-              )}
 
-              {onToggleTheme && (
-                <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
-              )}
-
-              {onLogout && (
                 <button
                   type="button"
-                  onClick={onLogout}
-                  title="Tizimdan chiqish"
-                  aria-label="Tizimdan chiqish"
-                  className="fizlab-logout-orb"
+                  onClick={() => setShowSimHelp((v) => !v)}
+                  aria-expanded={showSimHelp}
+                  aria-label="3D boshqaruv yordami"
+                  title="3D boshqaruv yordami"
+                  className="gd-secondary-pill !min-h-[34px] !px-2.5"
                 >
-                  <LogOut size={15} aria-hidden="true" />
+                  <HelpCircle size={14} className="text-[#60A5FA]" aria-hidden="true" />
+                  <span className="hidden sm:inline">Yordam</span>
                 </button>
-              )}
-            </div>
-          </header>
 
-          {viewMode === 'sections' ? (
-            activeModuleTab === 'theory' ? (
-              <TheoryGradesView
-                selectedGrade={selectedTheoryGrade}
-                onSelectGrade={setSelectedTheoryGrade}
-                onBackToSections={() => {
-                  setSelectedTheoryGrade(null);
-                  setActiveModuleTab('all');
-                }}
-              />
-            ) : activeModuleTab === 'tests' ? (
-              <TestsGradesView
-                selectedGrade={selectedTestGrade}
-                onSelectGrade={setSelectedTestGrade}
-                onBackToSections={() => {
-                  setSelectedTestGrade(null);
-                  setActiveModuleTab('all');
-                }}
-              />
-            ) : activeModuleTab === 'library' ? (
-              <LibraryView
-                selectedGrade={selectedLibraryGrade}
-                onSelectGrade={setSelectedLibraryGrade}
-                onBackToSections={() => {
-                  setSelectedLibraryGrade(null);
-                  setActiveModuleTab('all');
-                }}
-              />
-            ) : activeModuleTab === 'simulation' ? (
-              <SimulationChaptersView
-                selectedChapterId={selectedSimulationChapterId}
-                onSelectChapterId={setSelectedSimulationChapterId}
-                onBackToSections={() => {
-                  setSelectedSimulationChapterId(null);
-                  setActiveModuleTab('all');
-                }}
-                theme={theme}
-              />
-            ) : activeModuleTab === 'laboratory' ? (
-              <LaboratorySectionsView
-                selectedSubSectionId={selectedLabSubSectionId}
-                onSelectSubSectionId={setSelectedLabSubSectionId}
-                onBackToSections={() => {
-                  setSelectedLabSubSectionId(null);
-                  setActiveModuleTab('all');
-                }}
-                theme={theme}
-              />
-            ) : (
-            /* Balanced 3x2 section cards */
-            <div
-              className={`w-full mx-auto my-auto grid gap-4 py-2 ${
-                activeModuleTab === 'all'
-                  ? 'max-w-[780px] grid-cols-1 sm:grid-cols-2'
-                  : 'max-w-[660px] grid-cols-1'
-              }`}
-            >
-              {visibleEmptySections.map((sec) => {
-                const Icon = sec.icon;
-                const focused = activeModuleTab !== 'all';
-                const isAiCard = sec.id === 'ai';
-                return (
-                  <section
-                    key={sec.id}
-                    aria-label={sec.title}
-                    onClick={() => {
-                      if (!focused) {
-                        if (sec.id === 'theory') {
-                          setSelectedTheoryGrade(null);
-                        }
-                        if (sec.id === 'tests') {
-                          setSelectedTestGrade(null);
-                        }
-                        if (sec.id === 'library') {
-                          setSelectedLibraryGrade(null);
-                        }
-                        if (sec.id === 'simulation') {
-                          setSelectedSimulationChapterId(null);
-                        }
-                        if (sec.id === 'laboratory') {
-                          setSelectedLabSubSectionId(null);
-                        }
-                        setActiveModuleTab(sec.id);
-                      }
-                    }}
-                    className={`group fizlab-neo-card gw-reveal ${
-                      !focused ? 'cursor-pointer is-interactive' : ''
-                    }`}
+                {onToggleTheme && (
+                  <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
+                )}
+
+                {onLogout && (
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    title="Tizimdan chiqish"
+                    aria-label="Tizimdan chiqish"
+                    className="fizlab-logout-orb"
                   >
-                    <div className="flex items-center justify-between gap-3 mb-3">
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`fizlab-neo-icon ${
-                            isAiCard ? 'is-dark-badge' : ''
-                          }`}
-                        >
-                          <Icon size={16} strokeWidth={2} aria-hidden="true" />
-                        </span>
-                        <h2 className="fizlab-neo-heading">{sec.title}</h2>
+                    <LogOut size={15} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </header>
+
+        {/* Main Workspace Stage */}
+        {viewMode === 'sections' ? (
+          <div className="relative flex-1 min-h-0 w-full max-w-[1340px] mx-auto flex flex-col">
+            {/* Desktop Floating Left Pill Dock */}
+            <WorkspaceDock
+              activeTab={activeDockTab}
+              side
+              items={dockItems}
+              onSelect={handleDockSelect}
+            />
+
+            {/* Main Spatial Frosted Stage Container */}
+            <div className="gd-stage flex-1 min-h-0 flex flex-col overflow-hidden">
+              <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-20 sm:px-8 sm:pt-7 sm:pb-12">
+                {quickOverlay === 'library' ? (
+                  <LibraryView
+                    selectedGrade={selectedLibraryGrade}
+                    onSelectGrade={setSelectedLibraryGrade}
+                    onBackToSections={() => {
+                      setSelectedLibraryGrade(null);
+                      setQuickOverlay('none');
+                    }}
+                  />
+                ) : selectedBranchId ? (
+                  <BranchDetailWorkspace
+                    branchId={selectedBranchId}
+                    activeModule={activeBranchModule}
+                    tajribaMode={tajribaMode}
+                    onSelectModule={(mod) => setActiveBranchModule(mod)}
+                    onSelectTajribaMode={(mode) => setTajribaMode(mode)}
+                    onBackToBranches={() => {
+                      setSelectedBranchId(null);
+                      setActiveBranchModule(null);
+                      setTajribaMode(null);
+                    }}
+                    onLaunchMolecular3D={(labId) => {
+                      handleSelectLab(labId);
+                      onChangeViewMode?.('simulator');
+                    }}
+                    onOpenLibrary={() => setQuickOverlay('library')}
+                    onOpenAi={() => setQuickOverlay('ai')}
+                    theme={theme}
+                  />
+                ) : (
+                  /* Level 1: Exact 6 Physics Branches in Warm Frosted Studio Stage */
+                  <div className="w-full max-w-[1040px] mx-auto space-y-5">
+                    {showNoticesDrawer && totalTeacherNoticeCount > 0 && (
+                      <div className="fizlab-neo-card !p-4 space-y-3 gw-reveal">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-xs font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                            <Bell size={14} aria-hidden="true" />
+                            <span>O‘qituvchi topshiriqlari va ko‘rsatmalari</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowNoticesDrawer(false)}
+                            className="text-xs text-[var(--gd-muted)] hover:text-[var(--gd-ink)] cursor-pointer"
+                          >
+                            Yopish
+                          </button>
+                        </div>
+
+                        {studentFeedbacks.filter((f) => !f.acknowledged).length > 0 && (
+                          <div className="space-y-2">
+                            {studentFeedbacks
+                              .filter((f) => !f.acknowledged)
+                              .map((fb) => (
+                                <div
+                                  key={fb.id}
+                                  className="fizlab-neo-well !p-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                                >
+                                  <div className="space-y-0.5">
+                                    <div className="font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                                      O‘qituvchi izohi ({fb.teacherName})
+                                    </div>
+                                    <div>{fb.message}</div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => void acknowledgeStudentFeedback(fb.id)}
+                                    className="gd-primary-pill !min-h-[32px] !px-3 text-xs inline-flex items-center gap-1"
+                                  >
+                                    <CheckCircle2 size={12} aria-hidden="true" />
+                                    <span>Tushundim</span>
+                                  </button>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+
+                        {studentAssignments.length > 0 && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {studentAssignments.map((asgn) => (
+                              <button
+                                key={asgn.id}
+                                type="button"
+                                onClick={() => {
+                                  setSelectedBranchId(asgn.branchId);
+                                  setActiveBranchModule(asgn.moduleType);
+                                  setTajribaMode(
+                                    asgn.moduleType === 'tajriba' ? 'opisaniya' : null
+                                  );
+                                  setShowNoticesDrawer(false);
+                                }}
+                                className="fizlab-neo-well !p-3 text-left hover:brightness-105 cursor-pointer space-y-1 text-xs"
+                              >
+                                <div className="font-bold text-[#2563EB] dark:text-[#60A5FA]">
+                                  {asgn.title}
+                                </div>
+                                {asgn.description && (
+                                  <div className="text-[var(--gd-muted)] line-clamp-2">
+                                    {asgn.description}
+                                  </div>
+                                )}
+                                <div className="text-[10.5px] text-[var(--gd-muted)]">
+                                  O‘tish → {PHYSICS_BRANCHES.find((b) => b.id === asgn.branchId)?.title}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Stage Headline + Quick Action Pills */}
+                    <div className="flex flex-wrap items-end justify-between gap-4 gw-reveal">
+                      <div className="max-w-2xl">
+                        <h1 className="font-display text-xl sm:text-3xl font-bold tracking-[-0.03em] text-white drop-shadow-[0_2px_10px_rgba(4,12,34,0.72)]">
+                          Fizikani nazariya, tajriba va 3D modellar orqali o‘rganing
+                        </h1>
+                        <p className="text-xs sm:text-sm text-slate-100 mt-1.5 leading-relaxed drop-shadow-[0_1px_8px_rgba(4,12,34,0.68)]">
+                          7–11-sinf o‘quvchilari va fizika o‘qituvchilari uchun nazariya darslari, testlar, elektron kutubxona va virtual 3D laboratoriya.
+                        </p>
                       </div>
 
-                      {isAiCard && !focused && (
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveModuleTab('ai');
-                          }}
-                          className="fizlab-neo-btn !w-auto !m-0 !px-3.5 !py-2 text-xs inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                          onClick={() => onChangeViewMode?.('simulator')}
+                          className="gd-secondary-pill"
                         >
-                          <Sparkles size={13} aria-hidden="true" />
-                          <span>AI bo‘limiga kirish</span>
+                          <Box size={14} className="text-[#BAE6FD] dark:text-[#93C5FD]" aria-hidden="true" />
+                          <span>3D laboratoriya</span>
                         </button>
-                      )}
-
-                      {focused && (
                         <button
                           type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setActiveModuleTab('all');
-                          }}
-                          className="fizlab-neo-btn !w-auto !m-0 !px-3.5 !py-2 text-xs inline-flex items-center gap-1.5"
+                          onClick={() => setQuickOverlay('library')}
+                          className="gd-secondary-pill"
                         >
-                          <ArrowLeft size={14} aria-hidden="true" />
-                          <span>Orqaga</span>
+                          <Library size={14} className="text-[#BAE6FD] dark:text-[#93C5FD]" aria-hidden="true" />
+                          <span>Kutubxona</span>
                         </button>
-                      )}
-                    </div>
-
-                    <div
-                      className={`fizlab-neo-well !p-1.5 overflow-hidden ${
-                        focused ? 'space-y-3' : ''
-                      }`}
-                    >
-                      <div
-                        className={`w-full rounded-[14px] overflow-hidden bg-sky-50/70 dark:bg-slate-900/70 ${
-                          focused
-                            ? 'h-[200px] sm:h-[240px]'
-                            : 'h-[126px] sm:h-[138px]'
-                        }`}
-                      >
-                        <img
-                          src={sec.image}
-                          alt={sec.imageAlt}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-                        />
+                        <button
+                          type="button"
+                          onClick={() => setQuickOverlay('ai')}
+                          className="gd-primary-pill"
+                        >
+                          <Sparkles size={14} aria-hidden="true" />
+                          <span>AI ustoz</span>
+                        </button>
                       </div>
-                      {focused && <div className="min-h-[120px]" />}
                     </div>
-                  </section>
-                );
-              })}
+
+                    {/* 6 Physics Branch Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {PHYSICS_BRANCHES.map((branch) => {
+                        const Icon = BRANCH_ICONS[branch.id];
+                        const curricula = BRANCH_CURRICULA[branch.id];
+                        const gradeLabel =
+                          curricula.map((g) => g.gradeNumber).join(', ') + '-sinflar';
+                        const topicCount = curricula.reduce(
+                          (sum, g) =>
+                            sum +
+                            g.chapters.reduce((cs, ch) => cs + ch.topics.length, 0),
+                          0
+                        );
+                        const testCount = getTestChaptersForBranch(branch.id).reduce(
+                          (sum, ch) =>
+                            sum +
+                            ch.topics.reduce((ts, t) => ts + t.questions.length, 0),
+                          0
+                        );
+                        return (
+                          <button
+                            key={branch.id}
+                            type="button"
+                            data-branch-id={branch.id}
+                            onClick={() => {
+                              setSelectedBranchId(branch.id);
+                              setActiveBranchModule(null);
+                              setTajribaMode(null);
+                            }}
+                            className="group gw-reveal cursor-pointer text-left w-full flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.985] fizlab-neo-card is-interactive"
+                          >
+                            <div>
+                              <div className="flex items-start justify-between gap-2 mb-3">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="fizlab-neo-icon shrink-0">
+                                    <Icon size={16} strokeWidth={2} aria-hidden="true" />
+                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="text-[11px] font-mono-tabular font-semibold text-[#BAE6FD] dark:text-[#93C5FD]">
+                                      {branch.orderLabel}-bo‘lim · {gradeLabel}
+                                    </div>
+                                    <h2 className="font-display font-bold text-sm sm:text-base truncate tracking-tight text-[var(--gd-ink)]">
+                                      {branch.title}
+                                    </h2>
+                                  </div>
+                                </div>
+
+                                <ChevronRight
+                                  size={16}
+                                  className="opacity-90 transition-transform duration-150 group-hover:translate-x-0.5 shrink-0 mt-1 text-[#BAE6FD] dark:text-[#93C5FD]"
+                                  aria-hidden="true"
+                                />
+                              </div>
+
+                              <div className="aspect-video w-full flex items-center justify-center rounded-[16px] mb-3 overflow-hidden fizlab-neo-well !p-0">
+                                <BranchSchematicVisual branchId={branch.id} />
+                              </div>
+                            </div>
+
+                            <div className="space-y-2">
+                              <p className="text-xs leading-snug line-clamp-2 text-[var(--gd-muted)]">
+                                {branch.subtitle}
+                              </p>
+                              <div className="flex items-center justify-between gap-2 pt-1 border-t border-current/10">
+                                <span className="text-[11px] font-mono-tabular font-semibold truncate text-[var(--gd-muted)]">
+                                  {topicCount} ta dars · {testCount} ta test
+                                </span>
+                                <span className="text-[11px] font-bold shrink-0 text-[#BAE6FD] dark:text-[#93C5FD]">
+                                  Kirish →
+                                </span>
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-            )
-          ) : (
-            /* 3D Simulator HUD (4 3D Experiments + Objective + Live Telemetry) */
+
+            {/* Mobile Floating Bottom Pill Dock */}
+            <WorkspaceDock
+              activeTab={activeDockTab}
+              items={dockItems}
+              onSelect={handleDockSelect}
+            />
+          </div>
+        ) : (
+          /* 3D Simulator HUD (4 3D Experiments + Objective + Live Telemetry) */
+          <>
+            {/* Help Legend Popover inside 3D Simulator */}
+            {showSimHelp && (
+              <div
+                role="region"
+                aria-label="3D laboratoriya boshqaruv qo‘llanmasi"
+                className="pointer-events-auto self-end max-w-xs rounded-2xl border border-slate-600/80 bg-[#0F172A]/95 px-4 py-3 text-xs text-slate-200 shadow-2xl space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2 font-semibold text-white">
+                  <span>3D boshqaruv yordami</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSimHelp(false)}
+                    aria-label="Yordamni yopish"
+                    className="p-0.5 rounded hover:bg-slate-800 text-slate-300 cursor-pointer"
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+                <ul className="space-y-1 text-[11px] text-slate-300 leading-snug">
+                  <li>• Sichqoncha bilan sudrash: kamerani aylantirish</li>
+                  <li>• G‘ildirak / chimchilash: yaqinlashtirish</li>
+                  <li>• H tugmasi: pastki boshqaruv panelini ochish/yopish</li>
+                  <li>• Yuqori tugmalar: rakurs va bosh sahifaga qaytish</li>
+                </ul>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-start justify-between gap-2.5">
               <div className="flex flex-col gap-2.5 max-w-full">
                 <nav
@@ -692,6 +1268,7 @@ export default function LaboratoriesView({
                       <button
                         key={exp.id}
                         type="button"
+                        title={exp.title}
                         aria-current={active ? 'page' : undefined}
                         onClick={() => handleSelectLab(exp.id)}
                       >
@@ -705,10 +1282,10 @@ export default function LaboratoriesView({
                 </nav>
 
                 <section className="pointer-events-auto gw-panel gw-glass fizlab-hud-card gw-reveal max-w-md hidden sm:block">
-                  <div className="text-xs font-semibold text-[var(--gw-ink)]">
+                  <div className="text-xs font-semibold text-white">
                     {currentMeta.title}
                   </div>
-                  <p className="text-[11px] text-[var(--gw-muted)] leading-snug mt-0.5">
+                  <p className="text-[11px] text-slate-300 leading-snug mt-0.5">
                     {currentMeta.objective}
                   </p>
                 </section>
@@ -719,12 +1296,12 @@ export default function LaboratoriesView({
                 aria-label="Jonli o‘lchov ko‘rsatkichlari"
               >
                 <div>
-                  <div className="text-[10px] text-[var(--gw-muted)]">
+                  <div className="text-[10px] text-slate-300">
                     Harorat (T)
                   </div>
-                  <div className="font-mono-tabular text-sm font-semibold text-[var(--gw-ink)]">
+                  <div className="font-mono-tabular text-sm font-semibold text-white">
                     {telemetry.temperatureK} K{' '}
-                    <span className="text-[11px] text-[var(--gw-muted)]">
+                    <span className="text-[11px] text-slate-300">
                       ({tempC > 0 ? `+${tempC}` : tempC}°C)
                     </span>
                   </div>
@@ -733,18 +1310,18 @@ export default function LaboratoriesView({
                 {activeLab === 'gas-laws' && (
                   <>
                     <div>
-                      <div className="text-[10px] text-[var(--gw-muted)]">
+                      <div className="text-[10px] text-slate-300">
                         Bosim (P)
                       </div>
-                      <div className="font-mono-tabular text-sm font-semibold text-amber-700 dark:text-amber-300">
+                      <div className="font-mono-tabular text-sm font-semibold text-[#FBBF24]">
                         {telemetry.pressureKpa.toFixed(1)} kPa
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-[var(--gw-muted)]">
+                      <div className="text-[10px] text-slate-300">
                         Hajm (V)
                       </div>
-                      <div className="font-mono-tabular text-sm font-semibold text-sky-700 dark:text-sky-300">
+                      <div className="font-mono-tabular text-sm font-semibold text-[#60A5FA]">
                         {telemetry.volumeL.toFixed(1)} L
                       </div>
                     </div>
@@ -753,10 +1330,10 @@ export default function LaboratoriesView({
 
                 {activeLab === 'brownian' && (
                   <div>
-                    <div className="text-[10px] text-[var(--gw-muted)]">
+                    <div className="text-[10px] text-slate-300">
                       Siljish ⟨r²⟩
                     </div>
-                    <div className="font-mono-tabular text-sm font-semibold text-amber-700 dark:text-amber-300">
+                    <div className="font-mono-tabular text-sm font-semibold text-[#FBBF24]">
                       {telemetry.msdUm2.toFixed(1)} µm²
                     </div>
                   </div>
@@ -764,10 +1341,10 @@ export default function LaboratoriesView({
 
                 {activeLab === 'states' && (
                   <div>
-                    <div className="text-[10px] text-[var(--gw-muted)]">
+                    <div className="text-[10px] text-slate-300">
                       Agregat holat
                     </div>
-                    <div className="text-sm font-semibold text-sky-700 dark:text-sky-300">
+                    <div className="text-sm font-semibold text-[#60A5FA]">
                       {telemetry.phaseLabel}
                     </div>
                   </div>
@@ -776,226 +1353,286 @@ export default function LaboratoriesView({
                 {activeLab === 'maxwell' ? (
                   <>
                     <div>
-                      <div className="text-[10px] text-sky-700 dark:text-sky-300">
+                      <div className="text-[10px] text-[#93C5FD]">
                         He tezligi
                       </div>
-                      <div className="font-mono-tabular text-sm font-semibold text-[var(--gw-ink)]">
+                      <div className="font-mono-tabular text-sm font-semibold text-white">
                         {Math.round(telemetry.lightSpeciesSpeedMs)} m/s
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-amber-700 dark:text-amber-300">
+                      <div className="text-[10px] text-[#FCA5A5]">
                         O₂ tezligi
                       </div>
-                      <div className="font-mono-tabular text-sm font-semibold text-[var(--gw-ink)]">
+                      <div className="font-mono-tabular text-sm font-semibold text-white">
                         {Math.round(telemetry.heavySpeciesSpeedMs)} m/s
                       </div>
                     </div>
                   </>
                 ) : (
                   <div>
-                    <div className="text-[10px] text-[var(--gw-muted)]">
+                    <div className="text-[10px] text-slate-300">
                       Tezlik (vₖᵥ)
                     </div>
-                    <div className="font-mono-tabular text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                    <div className="font-mono-tabular text-sm font-semibold text-[#60A5FA]">
                       {Math.round(telemetry.rmsSpeedMs)} m/s
                     </div>
                   </div>
                 )}
               </section>
             </div>
-          )}
-        </div>
 
-        {/* Left Quick-Navigation Rail (3D Simulator mode on xl+ screens) */}
-        {viewMode === 'simulator' && (
-          <nav
-            className="pointer-events-auto gw-rail gw-glass fizlab-rail hidden xl:flex"
-            aria-label="Tezkor tajriba tanlovi"
-          >
-            {LAB_EXPERIMENTS.map((exp, idx) => {
-              const Icon = LAB_ICONS[exp.id];
-              return (
-                <button
-                  key={exp.id}
-                  type="button"
-                  aria-label={`0${idx + 1}. ${exp.shortTitle}`}
-                  title={`0${idx + 1}. ${exp.shortTitle}`}
-                  aria-current={activeLab === exp.id ? 'page' : undefined}
-                  onClick={() => handleSelectLab(exp.id)}
-                >
-                  <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
-                  <span>{exp.shortTitle}</span>
-                </button>
-              );
-            })}
-          </nav>
-        )}
-
-        {/* Bottom Collapsible Simulation Dock (3D Simulator mode) */}
-        {viewMode === 'simulator' && (
-          <div className="w-[min(940px,100%)] mx-auto flex flex-col items-center">
-            <button
-              type="button"
-              onClick={() => setDockOpen((o) => !o)}
-              className="pointer-events-auto mb-1.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-t-xl gw-glass text-[11px] font-medium text-[var(--gw-ink)] hover:brightness-105 cursor-pointer"
-            >
-              {dockOpen ? (
-                <>
-                  <ChevronDown
-                    size={14}
-                    className="text-[var(--gw-accent)]"
-                    aria-hidden="true"
-                  />
-                  <span>Boshqaruv panelini yashirish (H)</span>
-                </>
-              ) : (
-                <>
-                  <ChevronUp
-                    size={14}
-                    className="text-[var(--gw-accent)]"
-                    aria-hidden="true"
-                  />
-                  <span>Boshqaruv panelini ochish (H)</span>
-                </>
-              )}
-            </button>
-
-            {dockOpen && (
-              <div className="pointer-events-auto w-full gw-panel gw-glass fizlab-bottom-dock gw-reveal grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                <div className="md:col-span-3 flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPaused((p) => !p)}
-                    className="gw-button flex-1 justify-center font-semibold !py-2.5 !rounded-xl"
-                  >
-                    {paused ? (
-                      <>
-                        <Play size={14} aria-hidden="true" />
-                        <span>Davom etish</span>
-                      </>
-                    ) : (
-                      <>
-                        <Pause size={14} aria-hidden="true" />
-                        <span>To‘xtatish</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    title="Tajribani qayta tiklash"
-                    className="fizlab-quiz-secondary-btn !py-2.5 !px-3.5 !text-xs"
-                  >
-                    <RotateCcw size={14} aria-hidden="true" />
-                    <span>Tiklash</span>
-                  </button>
-                </div>
-
-                <div className="md:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <label
-                        htmlFor="lab-temp"
-                        className="text-[var(--gw-muted)] font-medium"
-                      >
-                        Harorat (T)
-                      </label>
-                      <span className="font-mono-tabular text-[var(--gw-accent)] font-semibold">
-                        {temperatureK} K
-                      </span>
-                    </div>
-                    <input
-                      id="lab-temp"
-                      type="range"
-                      min={60}
-                      max={650}
-                      step={5}
-                      value={temperatureK}
-                      onChange={(e) => setTemperatureK(Number(e.target.value))}
-                      className="w-full fiz-slider"
+            {/* Bottom Collapsible Simulation Dock (3D Simulator mode) */}
+            <div className="w-[min(940px,100%)] mx-auto flex flex-col items-center">
+              <button
+                type="button"
+                onClick={() => setDockOpen((o) => !o)}
+                title={dockOpen ? 'Boshqaruv panelini yashirish (H)' : 'Boshqaruv panelini ochish (H)'}
+                className="pointer-events-auto mb-1.5 inline-flex items-center gap-1.5 px-3.5 py-1 rounded-t-xl gw-glass text-[11px] font-medium text-white hover:brightness-110 cursor-pointer"
+              >
+                {dockOpen ? (
+                  <>
+                    <ChevronDown
+                      size={14}
+                      className="text-[#60A5FA]"
+                      aria-hidden="true"
                     />
+                    <span>Boshqaruv panelini yashirish (H)</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronUp
+                      size={14}
+                      className="text-[#60A5FA]"
+                      aria-hidden="true"
+                    />
+                    <span>Boshqaruv panelini ochish (H)</span>
+                  </>
+                )}
+              </button>
+
+              {dockOpen && (
+                <div className="pointer-events-auto w-full gw-panel gw-glass fizlab-bottom-dock gw-reveal grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                  <div className="md:col-span-3 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPaused((p) => !p)}
+                      title={paused ? 'Simulyatsiyani davom ettirish' : 'Simulyatsiyani to‘xtatish'}
+                      className="gw-button flex-1 justify-center font-semibold !py-2.5 !rounded-full"
+                    >
+                      {paused ? (
+                        <>
+                          <Play size={14} aria-hidden="true" />
+                          <span>Davom etish</span>
+                        </>
+                      ) : (
+                        <>
+                          <Pause size={14} aria-hidden="true" />
+                          <span>To‘xtatish</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      title="Tajribani qayta tiklash"
+                      aria-label="Tajribani qayta tiklash"
+                      className="fizlab-quiz-secondary-btn !py-2.5 !px-3.5 !text-xs"
+                    >
+                      <RotateCcw size={14} aria-hidden="true" />
+                      <span>Tiklash</span>
+                    </button>
                   </div>
 
-                  {activeLab === 'gas-laws' ? (
+                  <div className="md:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     <div className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <label
-                          htmlFor="lab-vol"
-                          className="text-[var(--gw-muted)] font-medium"
+                          htmlFor="lab-temp"
+                          className="text-slate-300 font-medium"
                         >
-                          Porshen hajmi (V)
+                          Harorat (T)
                         </label>
-                        <span className="font-mono-tabular text-amber-700 dark:text-amber-300 font-semibold">
-                          {volumeL.toFixed(1)} L
+                        <span className="font-mono-tabular text-[#60A5FA] font-semibold">
+                          {temperatureK} K
                         </span>
                       </div>
                       <input
-                        id="lab-vol"
+                        id="lab-temp"
                         type="range"
-                        min={1.5}
-                        max={6.0}
-                        step={0.1}
-                        value={volumeL}
-                        onChange={(e) => setVolumeL(Number(e.target.value))}
+                        min={60}
+                        max={650}
+                        step={5}
+                        value={temperatureK}
+                        onChange={(e) => setTemperatureK(Number(e.target.value))}
                         className="w-full fiz-slider"
                       />
                     </div>
-                  ) : (
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <label
-                          htmlFor="lab-count"
-                          className="text-[var(--gw-muted)] font-medium"
-                        >
-                          {activeLab === 'states'
-                            ? 'Kristall tugunlari'
-                            : 'Molekulalar soni'}
-                        </label>
-                        <span className="font-mono-tabular text-amber-700 dark:text-amber-300 font-semibold">
-                          {activeLab === 'states' ? 96 : moleculeCount} ta
-                        </span>
-                      </div>
-                      <input
-                        id="lab-count"
-                        type="range"
-                        min={30}
-                        max={150}
-                        step={5}
-                        disabled={activeLab === 'states'}
-                        value={activeLab === 'states' ? 96 : moleculeCount}
-                        onChange={(e) =>
-                          setMoleculeCount(Number(e.target.value))
-                        }
-                        className="w-full fiz-slider disabled:opacity-45"
-                      />
-                    </div>
-                  )}
-                </div>
 
-                <div className="md:col-span-3">
-                  <LiveSpeedHistogram bins={telemetry.speedBins} />
+                    {activeLab === 'gas-laws' ? (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <label
+                            htmlFor="lab-vol"
+                            className="text-slate-300 font-medium"
+                          >
+                            Porshen hajmi (V)
+                          </label>
+                          <span className="font-mono-tabular text-[#FBBF24] font-semibold">
+                            {volumeL.toFixed(1)} L
+                          </span>
+                        </div>
+                        <input
+                          id="lab-vol"
+                          type="range"
+                          min={1.5}
+                          max={6.0}
+                          step={0.1}
+                          value={volumeL}
+                          onChange={(e) => setVolumeL(Number(e.target.value))}
+                          className="w-full fiz-slider"
+                        />
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <label
+                            htmlFor="lab-count"
+                            className="text-slate-300 font-medium"
+                          >
+                            {activeLab === 'states'
+                              ? 'Kristall tugunlari'
+                              : 'Molekulalar soni'}
+                          </label>
+                          <span className="font-mono-tabular text-[#FBBF24] font-semibold">
+                            {activeLab === 'states' ? 96 : moleculeCount} ta
+                          </span>
+                        </div>
+                        <input
+                          id="lab-count"
+                          type="range"
+                          min={30}
+                          max={150}
+                          step={5}
+                          disabled={activeLab === 'states'}
+                          value={activeLab === 'states' ? 96 : moleculeCount}
+                          onChange={(e) =>
+                            setMoleculeCount(Number(e.target.value))
+                          }
+                          className="w-full fiz-slider disabled:opacity-45"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="md:col-span-3">
+                    <LiveSpeedHistogram bins={telemetry.speedBins} />
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </>
         )}
       </div>
+
+      {/* Quick Actions Frosted Search Modal */}
+      {quickModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tezkor qidiruv va o‘tish"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setQuickModalOpen(false);
+          }}
+        >
+          <div className="fizlab-liquid-modal w-full max-w-lg p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="gd-orb" aria-hidden="true" />
+                <h2 className="font-display text-lg font-extrabold tracking-tight text-[var(--gd-ink)]">
+                  FizLab 3D · Tezkor o‘tish
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Oynani yopish"
+                onClick={() => setQuickModalOpen(false)}
+                className="gd-icon-button"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+
+            <label className="flex items-center gap-2 rounded-xl border border-[var(--gd-line)] bg-[var(--gd-inner)] px-3 py-2 focus-within:outline-2 focus-within:outline-[var(--gd-focus)]">
+              <Search size={15} className="text-[var(--gd-muted)] shrink-0" aria-hidden="true" />
+              <input
+                ref={quickSearchInputRef}
+                type="search"
+                value={quickQuery}
+                onChange={(e) => setQuickQuery(e.target.value)}
+                placeholder="Bo‘lim, kutubxona, 3D laboratoriya yoki AI ustoz..."
+                className="w-full bg-transparent text-sm text-[var(--gd-ink)] placeholder:text-[var(--gd-muted)] focus:outline-none"
+              />
+            </label>
+
+            <div className="max-h-[340px] overflow-y-auto space-y-1.5 pr-0.5">
+              {quickEntries.length === 0 ? (
+                <p className="py-6 text-center text-xs text-[var(--gd-muted)]">
+                  Mos keladigan bo‘lim topilmadi.
+                </p>
+              ) : (
+                quickEntries.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setQuickModalOpen(false);
+                        item.run();
+                      }}
+                      className="w-full flex items-center gap-3 rounded-xl border border-[var(--gd-line)] bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] px-3 py-2.5 text-left cursor-pointer transition-colors"
+                    >
+                      <span className="inline-grid place-items-center w-8 h-8 rounded-lg bg-[var(--gd-card)] text-[#2563EB] dark:text-[#60A5FA] shrink-0">
+                        <Icon size={16} aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-[var(--gd-ink)] truncate">
+                          {item.title}
+                        </div>
+                        <div className="text-[11px] text-[var(--gd-muted)] truncate">
+                          {item.subtitle}
+                        </div>
+                      </div>
+                      <ChevronRight
+                        size={15}
+                        className="text-[var(--gd-muted)] shrink-0"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-const labWorkspaceOverrides = `
+export const labWorkspaceOverrides = `
 .gw-root.fizlab-gw-lab {
-  --gw-ink: #0B132B;
-  --gw-muted: rgba(11, 19, 43, 0.64);
-  --gw-line: rgba(11, 19, 43, 0.1);
-  --gw-accent: #0077E6;
-  --gw-brand: linear-gradient(160deg, #2E9BFF 0%, #0050CC 100%);
-  --gw-brand-ink: #FFFFFF;
-  --gw-dock-shadow: rgba(0, 80, 204, 0.42);
-  --gw-surface: rgba(255, 255, 255, 0.36);
+  --gw-ink: var(--gd-ink, #0F172A);
+  --gw-muted: var(--gd-muted, #475569);
+  --gw-line: var(--gd-line, rgba(15, 23, 42, 0.12));
+  --gw-accent: var(--gd-blue, #2563EB);
+  --gw-brand: var(--gd-primary, #2563EB);
+  --gw-brand-ink: var(--gd-primary-ink, #FFFFFF);
+  --gw-dock-shadow: rgb(var(--gd-dark-shadow, 15 23 42) / 18%);
+  --gw-surface: var(--gd-surface, #FFFFFF);
   min-height: 0;
   height: 100%;
   padding: 0;
@@ -1003,11 +1640,18 @@ const labWorkspaceOverrides = `
   font-family: var(--font-sans);
 }
 .gw-root.fizlab-gw-lab[data-theme="dark"] {
-  --gw-ink: #F1F7FF;
-  --gw-muted: rgba(241, 247, 255, 0.68);
-  --gw-line: rgba(241, 247, 255, 0.12);
-  --gw-accent: #2E9BFF;
-  --gw-surface: rgba(14, 24, 52, 0.56);
+  --gw-ink: var(--gd-ink, #F8FAFC);
+  --gw-muted: var(--gd-muted, #94A3B8);
+  --gw-line: var(--gd-line, rgba(148, 163, 184, 0.2));
+  --gw-accent: var(--gd-blue, #60A5FA);
+  --gw-surface: var(--gd-surface, #111827);
+}
+.gw-root.fizlab-gw-lab.fizlab-3d-stage {
+  --gw-ink: #F8FAFC;
+  --gw-muted: #CBD5E1;
+  --gw-line: rgba(148, 163, 184, 0.26);
+  --gw-accent: #60A5FA;
+  --gw-surface: #0F172A;
 }
 .gw-root.fizlab-gw-lab .fizlab-topbar {
   height: 54px;
@@ -1016,95 +1660,122 @@ const labWorkspaceOverrides = `
   padding: 0 16px;
 }
 .gw-root.fizlab-gw-lab .gw-button {
+  position: relative;
+  overflow: hidden;
   border-radius: 999px;
-  background: linear-gradient(160deg, #2E9BFF 0%, #0066E6 65%, #0050CC 100%);
-  color: #FFFFFF;
+  border: 1px solid rgba(224, 242, 254, 0.72);
+  background: linear-gradient(
+    160deg,
+    rgba(89, 219, 255, 0.56) 0%,
+    rgba(0, 148, 255, 0.68) 52%,
+    rgba(0, 82, 204, 0.76) 100%
+  );
+  color: var(--gd-primary-ink);
+  backdrop-filter: blur(4px) saturate(1.3);
+  -webkit-backdrop-filter: blur(4px) saturate(1.3);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
-    inset 0 -2px 6px rgba(0, 32, 100, 0.28),
-    0 10px 22px -10px rgba(0, 80, 204, 0.56);
-  transition: transform 0.2s cubic-bezier(0.3, 1.5, 0.5, 1), filter 0.2s ease;
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.90),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 -3px 8px rgba(0, 224, 255, 0.42),
+    0 10px 22px -8px rgba(0, 118, 255, 0.52);
+  transition: transform 0.28s cubic-bezier(0.25, 1.25, 0.35, 1), filter 0.2s ease, box-shadow 0.25s ease;
 }
 .gw-root.fizlab-gw-lab .gw-button:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
+  transform: translateY(-1.5px) scale(1.015);
+  filter: brightness(1.09);
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.42),
+    inset 0 -3px 10px rgba(0, 230, 255, 0.54),
+    0 14px 26px -8px rgba(0, 148, 255, 0.64);
+}
+.gw-root.fizlab-gw-lab .gw-button:active {
+  transform: scale(0.955);
 }
 .gw-root.fizlab-gw-lab .fizlab-lab-dock {
   border-radius: 999px;
-  padding: 4px;
-  background: rgba(255, 255, 255, 0.36);
+  padding: 5px;
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(160deg, var(--gd-gloss) 0%, transparent 58%), var(--gd-rail);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.85),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.48),
-    0 14px 34px -18px rgba(0, 40, 90, 0.45);
-  backdrop-filter: blur(14px) saturate(1.2);
-  -webkit-backdrop-filter: blur(14px) saturate(1.2);
-}
-.gw-root.fizlab-gw-lab[data-theme="dark"] .fizlab-lab-dock {
-  background: rgba(12, 22, 52, 0.66);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.32),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 16px 36px -16px rgba(0, 0, 0, 0.75);
+    inset 0 1.5px 1px var(--gd-edge-light),
+    inset 0 -2px 6px var(--gd-edge-shade),
+    0 14px 32px -14px rgb(var(--gd-dark-shadow) / 36%);
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
 }
 .gw-root.fizlab-gw-lab .fizlab-lab-dock button {
   padding: 7px 14px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   border-radius: 999px;
+  color: var(--gd-ink);
+  transition: transform 0.24s cubic-bezier(0.25, 1.25, 0.35, 1), background 0.2s ease, box-shadow 0.22s ease;
+}
+.gw-root.fizlab-gw-lab .fizlab-lab-dock button:not([aria-current="page"]):hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(0, 162, 255, 0.14) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), inset 0 -2px 5px rgba(0, 162, 255, 0.20);
 }
 .gw-root.fizlab-gw-lab .fizlab-lab-dock button[aria-current="page"] {
-  background: linear-gradient(160deg, #2E9BFF 0%, #0050CC 100%);
-  color: #FFFFFF;
+  background: linear-gradient(160deg, rgba(96, 224, 255, 0.72) 0%, rgba(0, 148, 255, 0.84) 55%, rgba(0, 82, 204, 0.90) 100%);
+  color: var(--gd-pick-ink);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.72),
-    0 6px 16px -6px rgba(0, 80, 204, 0.56);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 0 0 1px rgba(224, 242, 254, 0.64),
+    inset 0 -3px 8px rgba(0, 212, 255, 0.42),
+    0 8px 18px -4px rgba(0, 132, 255, 0.56);
 }
 .gw-root.fizlab-gw-lab .gw-segment {
   border-radius: 999px;
+  padding: 3px;
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(210, 240, 255, 0.05) 100%), var(--gd-inner);
+  box-shadow:
+    inset 0 1px 1px var(--gd-edge-light),
+    inset 0 -2px 5px var(--gd-edge-shade);
 }
 .gw-root.fizlab-gw-lab .gw-segment button {
   border-radius: 999px;
+  color: var(--gd-ink);
+  transition: transform 0.22s cubic-bezier(0.25, 1.25, 0.35, 1), background 0.2s ease, box-shadow 0.22s ease;
 }
 .gw-root.fizlab-gw-lab .gw-segment button[aria-pressed="true"] {
-  background: linear-gradient(160deg, #2E9BFF 0%, #0050CC 100%);
-  color: #FFFFFF;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.72);
+  background: linear-gradient(160deg, rgba(96, 224, 255, 0.68) 0%, rgba(0, 148, 255, 0.80) 58%, rgba(0, 82, 204, 0.88) 100%);
+  color: var(--gd-primary-ink);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -2px 6px rgba(0, 212, 255, 0.38),
+    0 6px 14px -4px rgba(0, 132, 255, 0.48);
 }
 .gw-root.fizlab-gw-lab .fizlab-hud-card {
   padding: 12px 18px;
   border-radius: 22px;
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(155deg, var(--gd-card-light) 0%, transparent 62%), var(--gd-card);
+  box-shadow:
+    inset 0 1.5px 1px var(--gd-edge-light),
+    inset 0 -2px 6px var(--gd-edge-shade),
+    0 12px 28px -12px rgb(var(--gd-dark-shadow) / 30%);
 }
 .gw-root.fizlab-gw-lab .fizlab-empty-card {
   padding: 18px 20px;
   border-radius: 24px;
 }
 
-/* ===================== Nimbus UI · Liquid Glass ("Tidepool") Design System ===================== */
 .fizlab-neo-topbar {
   position: relative;
-  height: 58px;
+  min-height: 58px;
   margin-bottom: 0;
-  padding: 0 18px;
-  border-radius: 28px;
-  border: none;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.48) 0%, rgba(232, 245, 255, 0.28) 100%);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25) brightness(1.06);
-  backdrop-filter: blur(16px) saturate(1.25) brightness(1.06);
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(160deg, var(--gd-gloss) 0%, transparent 58%), var(--gd-rail);
+  -webkit-backdrop-filter: blur(15px) saturate(1.25);
+  backdrop-filter: blur(15px) saturate(1.25);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.52),
-    inset 0 -2px 8px rgba(0, 162, 255, 0.08),
-    0 20px 44px -22px rgba(0, 40, 90, 0.48),
-    0 2px 6px rgba(0, 40, 90, 0.07);
-}
-[data-theme="dark"] .fizlab-neo-topbar {
-  background: linear-gradient(155deg, rgba(22, 36, 74, 0.58) 0%, rgba(8, 16, 40, 0.48) 100%);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.34),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-    inset 0 -2px 10px rgba(0, 140, 255, 0.1),
-    0 22px 48px -22px rgba(0, 0, 0, 0.78);
+    inset 0 1.5px 1px var(--gd-edge-light),
+    inset 0 -2px 6px var(--gd-edge-shade),
+    0 10px 26px -10px rgb(var(--gd-dark-shadow) / 24%);
 }
 
 .fizlab-neo-brand-icon {
@@ -1113,28 +1784,19 @@ const labWorkspaceOverrides = `
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  background: linear-gradient(160deg, #2E9BFF 0%, #0050CC 100%);
+  background: linear-gradient(155deg, rgba(96, 224, 255, 0.78) 0%, rgba(0, 148, 255, 0.90) 55%, rgba(0, 82, 204, 0.95) 100%);
   color: #FFFFFF;
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.8),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
-    0 8px 18px -6px rgba(0, 80, 204, 0.58);
-}
-[data-theme="dark"] .fizlab-neo-brand-icon {
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.58),
-    inset 0 0 0 1px rgba(125, 211, 252, 0.32),
-    0 8px 20px -6px rgba(0, 120, 255, 0.55);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -2px 6px rgba(0, 212, 255, 0.42),
+    0 6px 16px rgba(0, 132, 255, 0.36);
 }
 
 .fizlab-neo-brand-title {
   font-weight: 800;
   font-size: 16px;
-  color: #0B132B;
+  color: var(--gd-ink);
   letter-spacing: -0.02em;
-}
-[data-theme="dark"] .fizlab-neo-brand-title {
-  color: #F1F7FF;
 }
 
 .gw-root .fizlab-brand-home-btn {
@@ -1145,13 +1807,13 @@ const labWorkspaceOverrides = `
   border-radius: 12px;
   background: transparent;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.18s ease;
+  transition: transform 0.24s cubic-bezier(0.25, 1.25, 0.35, 1), opacity 0.18s ease;
 }
 .gw-root .fizlab-brand-home-btn:hover {
   transform: scale(1.03);
 }
 .gw-root .fizlab-brand-home-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
 }
 .gw-root .fizlab-brand-home-btn:focus-visible {
   outline: 2px solid #00A2FF;
@@ -1162,117 +1824,86 @@ const labWorkspaceOverrides = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   border-radius: 999px;
-  border: none;
-  background: rgba(255, 255, 255, 0.56);
-  color: #B42318;
-  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--gd-coral) 45%, rgba(255, 255, 255, 0.4));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, color-mix(in srgb, var(--gd-coral) 18%, transparent) 100%);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(229, 72, 77, 0.26),
-    0 8px 18px -10px rgba(0, 40, 90, 0.35);
-  transition: transform 0.2s cubic-bezier(0.3, 1.5, 0.5, 1), background-color 0.2s ease;
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
+    inset 0 -2px 6px color-mix(in srgb, var(--gd-coral) 28%, transparent),
+    0 6px 16px -8px color-mix(in srgb, var(--gd-coral) 45%, transparent);
+  color: var(--gd-coral);
+  cursor: pointer;
+  transition: transform 0.26s cubic-bezier(0.25, 1.25, 0.35, 1), background-color 0.2s ease, box-shadow 0.22s ease;
 }
 .gw-root .fizlab-logout-orb:hover {
-  background: rgba(254, 226, 226, 0.85);
-  transform: scale(1.06);
-}
-.gw-root[data-theme="dark"] .fizlab-logout-orb {
-  background: rgba(229, 72, 77, 0.14);
-  color: #FDA4AF;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, color-mix(in srgb, var(--gd-coral) 28%, transparent) 100%);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.26),
-    inset 0 0 0 1px rgba(253, 164, 175, 0.28),
-    0 8px 18px -8px rgba(0, 0, 0, 0.58);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.86),
+    inset 0 -3px 8px color-mix(in srgb, var(--gd-coral) 38%, transparent),
+    0 10px 20px -8px color-mix(in srgb, var(--gd-coral) 55%, transparent);
+  transform: translateY(-1px) scale(1.05);
 }
-.gw-root[data-theme="dark"] .fizlab-logout-orb:hover {
-  background: rgba(229, 72, 77, 0.24);
+.gw-root .fizlab-logout-orb:active {
+  transform: scale(0.94);
 }
 
-/* Liquid Glass Cards (.lc-panel + .lc-glass) */
+/* Nimbus Waterline Liquid Glass Educational Cards */
 .gw-root .fizlab-neo-card {
   position: relative;
   overflow: hidden;
-  border-radius: 28px;
-  padding: 18px 22px;
-  border: none;
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.44) 0%,
-    rgba(232, 245, 255, 0.26) 100%
-  );
-  -webkit-backdrop-filter: blur(16px) saturate(1.25) brightness(1.06);
-  backdrop-filter: blur(16px) saturate(1.25) brightness(1.06);
+  border-radius: 26px;
+  padding: 18px 20px;
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(155deg, var(--gd-gloss) 0%, transparent 58%), var(--gd-card);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
-    inset 0 -3px 12px rgba(0, 162, 255, 0.08),
-    0 22px 50px -24px rgba(0, 40, 90, 0.48),
-    0 2px 6px rgba(0, 40, 90, 0.08);
+    inset 0 1.5px 1.5px var(--gd-edge-light),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    inset 0 -2px 7px var(--gd-edge-shade),
+    0 14px 32px -12px rgb(var(--gd-dark-shadow) / 34%);
   transition:
-    transform 0.26s cubic-bezier(0.25, 1.25, 0.35, 1),
+    transform 0.3s cubic-bezier(0.25, 1.25, 0.35, 1),
     box-shadow 0.26s ease,
-    background 0.26s ease;
+    border-color 0.24s ease,
+    background 0.24s ease;
 }
-.gw-root .fizlab-neo-card::before {
+.gw-root .fizlab-neo-card.is-interactive::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -1px;
   border-radius: inherit;
-  background: linear-gradient(
-    125deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.06) 36%,
-    rgba(0, 162, 255, 0.04) 72%,
-    rgba(255, 255, 255, 0.2) 100%
-  );
   pointer-events: none;
-  z-index: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 24%,
+    rgba(186, 230, 253, 0.16) 45%,
+    rgba(255, 255, 255, 0.32) 50%,
+    rgba(125, 211, 252, 0.14) 55%,
+    transparent 76%
+  );
+  transform: translateX(-120%) skewX(-14deg);
+  opacity: 0;
+  transition: transform 0.72s cubic-bezier(0.25, 1.25, 0.35, 1), opacity 0.25s ease;
+}
+.gw-root .fizlab-neo-card.is-interactive:hover::after {
+  transform: translateX(120%) skewX(-14deg);
+  opacity: 1;
 }
 .gw-root .fizlab-neo-card > * {
   position: relative;
   z-index: 1;
 }
-.gw-root[data-theme="dark"] .fizlab-neo-card {
-  background: linear-gradient(
-    155deg,
-    rgba(22, 36, 74, 0.56) 0%,
-    rgba(7, 14, 36, 0.48) 100%
-  );
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.32),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.13),
-    inset 0 -3px 14px rgba(0, 140, 255, 0.12),
-    0 22px 52px -22px rgba(0, 0, 0, 0.78),
-    0 2px 8px rgba(0, 10, 34, 0.45);
-}
-.gw-root[data-theme="dark"] .fizlab-neo-card::before {
-  background: linear-gradient(
-    125deg,
-    rgba(125, 211, 252, 0.12) 0%,
-    rgba(255, 255, 255, 0.02) 38%,
-    rgba(0, 110, 255, 0.04) 72%,
-    rgba(186, 230, 253, 0.08) 100%
-  );
-}
 .gw-root .fizlab-neo-card.is-interactive:hover {
-  transform: translateY(-2px) scale(1.012);
+  transform: translateY(-2.5px);
+  border-color: rgba(186, 230, 253, 0.76);
+  background: linear-gradient(155deg, var(--gd-gloss) 0%, transparent 52%), var(--gd-raised);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.96),
-    inset 0 0 0 1px rgba(0, 162, 255, 0.38),
-    inset 0 -3px 14px rgba(0, 162, 255, 0.14),
-    0 26px 56px -22px rgba(0, 50, 120, 0.54),
-    0 4px 10px rgba(0, 40, 90, 0.1);
-}
-.gw-root[data-theme="dark"] .fizlab-neo-card.is-interactive:hover {
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.4),
-    inset 0 0 0 1px rgba(46, 155, 255, 0.42),
-    inset 0 -3px 16px rgba(0, 140, 255, 0.2),
-    0 26px 58px -20px rgba(0, 0, 0, 0.85),
-    0 0 24px -8px rgba(46, 155, 255, 0.3);
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.90),
+    inset 0 -3px 9px rgba(0, 162, 255, 0.28),
+    0 20px 38px -12px rgba(0, 122, 255, 0.36);
 }
 .gw-root .fizlab-neo-card.is-interactive:active {
   transform: scale(0.985);
@@ -1280,123 +1911,152 @@ const labWorkspaceOverrides = `
 
 .fizlab-neo-heading {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 760;
   font-size: clamp(16px, 1.4vw, 18px);
-  color: #0B132B;
+  color: var(--gd-ink);
   letter-spacing: -0.025em;
 }
-[data-theme="dark"] .fizlab-neo-heading {
-  color: #F1F7FF;
-}
 
-/* Liquid Glass Icon Orbs */
+/* Metric / Branch Droplet Glass Badges */
 .fizlab-neo-icon {
   position: relative;
-  background: linear-gradient(160deg, #2E9BFF 0%, #0050CC 100%);
-  border: none;
-  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(190, 236, 255, 0.12) 60%,
+    rgba(0, 162, 255, 0.24) 100%
+  );
+  border: 1px solid rgba(186, 230, 253, 0.52);
+  border-radius: 13px;
   width: 38px;
   height: 38px;
   display: grid;
   place-content: center;
-  color: #FFFFFF;
+  color: var(--gd-blue);
   flex: none;
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.84),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.46),
-    inset 0 -3px 6px rgba(0, 25, 90, 0.28),
-    0 10px 20px -8px rgba(0, 80, 204, 0.56);
-  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.25s ease;
+    inset 0 1.5px 1px var(--gd-edge-light),
+    inset 0 -2px 5px var(--gd-edge-shade);
+  transition: transform 0.28s cubic-bezier(0.25, 1.25, 0.35, 1), background 0.22s ease, box-shadow 0.22s ease;
 }
 .fizlab-neo-icon.is-dark-badge {
-  background: linear-gradient(160deg, #16244A 0%, #050A1C 100%);
+  background: linear-gradient(160deg, rgba(89, 219, 255, 0.62) 0%, rgba(0, 148, 255, 0.78) 55%, rgba(0, 82, 204, 0.85) 100%);
+  border-color: rgba(224, 242, 254, 0.72);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
-    inset 0 0 0 1px rgba(125, 211, 252, 0.3),
-    0 10px 20px -8px rgba(5, 10, 28, 0.65);
-}
-[data-theme="dark"] .fizlab-neo-icon {
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.58),
-    inset 0 0 0 1px rgba(125, 211, 252, 0.34),
-    0 10px 22px -8px rgba(0, 120, 255, 0.55);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -2px 6px rgba(0, 212, 255, 0.42),
+    0 6px 14px -4px rgba(0, 132, 255, 0.48);
+  color: #FFFFFF;
 }
 .fizlab-neo-card.is-interactive:hover .fizlab-neo-icon {
-  transform: scale(1.09);
+  transform: scale(1.08);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -2.5px 6px rgba(0, 162, 255, 0.32);
 }
 
-/* Recessed Liquid Glass Well (.lc-box) */
+/* Recessed Glass Well (.lc-box refraction with strong contrast) */
 .fizlab-neo-well {
   width: 100%;
-  background: rgba(255, 255, 255, 0.26);
-  border: none;
+  background: linear-gradient(180deg, rgba(16, 42, 92, 0.18) 0%, rgba(6, 18, 48, 0.34) 100%), var(--gd-inner);
+  border: 1px solid var(--gd-rim);
   padding: 12px 16px;
   border-radius: 16px;
+  text-shadow: 0 1px 3px rgba(2, 6, 20, 0.68);
   box-shadow:
-    inset 0 0 0 1px rgba(11, 19, 43, 0.09),
-    inset 0 1px 2px rgba(0, 40, 90, 0.06);
-  transition: box-shadow 0.24s ease, background-color 0.24s ease;
-}
-[data-theme="dark"] .fizlab-neo-well {
-  background: rgba(255, 255, 255, 0.045);
-  box-shadow:
-    inset 0 0 0 1px rgba(241, 247, 255, 0.11),
-    inset 0 1px 3px rgba(0, 0, 0, 0.3);
+    inset 0 1.5px 1px var(--gd-edge-light),
+    inset 0 -2px 5px var(--gd-edge-shade),
+    0 4px 12px -4px rgb(var(--gd-dark-shadow) / 22%);
+  transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
 }
 .fizlab-neo-card.is-interactive:hover .fizlab-neo-well {
+  border-color: rgba(125, 211, 252, 0.60);
   box-shadow:
-    inset 0 0 0 1.5px rgba(0, 162, 255, 0.48),
-    inset 0 1px 2px rgba(0, 40, 90, 0.06);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -2px 6px rgba(0, 162, 255, 0.26);
 }
 
-/* Primary Nimbus Liquid Pill CTA Button (.lc-pay sky fill) */
+/* Primary Nimbus Water-Drop Pill Button (.lc-pay aquatic cerulean lens) */
 .gw-root .fizlab-neo-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-weight: 620;
+  min-height: 38px;
+  padding: 7px 17px;
+  font-weight: 760;
   letter-spacing: -0.01em;
-  background: linear-gradient(160deg, #2E9BFF 0%, #0066E6 60%, #0050CC 100%);
-  color: #FFFFFF;
+  background: linear-gradient(
+    160deg,
+    rgba(89, 219, 255, 0.62) 0%,
+    rgba(0, 148, 255, 0.76) 52%,
+    rgba(0, 82, 204, 0.84) 100%
+  );
+  color: var(--gd-primary-ink);
   border-radius: 999px;
+  border: 1px solid rgba(224, 242, 254, 0.76);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.82),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.34),
-    inset 0 -2px 6px rgba(0, 28, 95, 0.32),
-    0 10px 22px -10px rgba(0, 80, 204, 0.62);
-  border: none;
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.92),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.30),
+    inset 0 -3px 9px rgba(0, 224, 255, 0.44),
+    0 10px 24px -8px rgba(0, 118, 255, 0.56);
+  text-shadow: 0 1px 4px rgba(2, 6, 20, 0.78);
   cursor: pointer;
   transition:
-    transform 0.22s cubic-bezier(0.3, 1.6, 0.5, 1),
-    box-shadow 0.22s ease,
-    filter 0.22s ease;
+    transform 0.3s cubic-bezier(0.25, 1.25, 0.35, 1),
+    filter 0.22s ease,
+    box-shadow 0.26s ease;
+}
+.gw-root .fizlab-neo-btn::after,
+.gw-root .fizlab-quiz-secondary-btn::after,
+.gw-root .fizlab-lib-btn::after,
+.gw-root.fizlab-gw-lab .gw-button::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 22%,
+    rgba(186, 230, 253, 0.24) 44%,
+    rgba(255, 255, 255, 0.52) 50%,
+    rgba(125, 211, 252, 0.22) 56%,
+    transparent 78%
+  );
+  transform: translateX(-120%) skewX(-16deg);
+  opacity: 0;
+  transition: transform 0.65s cubic-bezier(0.25, 1.25, 0.35, 1), opacity 0.25s ease;
+}
+.gw-root .fizlab-neo-btn:hover::after,
+.gw-root .fizlab-quiz-secondary-btn:hover:not(:disabled)::after,
+.gw-root .fizlab-lib-btn:hover:not(:disabled)::after,
+.gw-root.fizlab-gw-lab .gw-button:hover::after {
+  transform: translateX(120%) skewX(-16deg);
+  opacity: 1;
 }
 .gw-root .fizlab-neo-btn:hover {
-  transform: translateY(-1px) scale(1.03);
-  filter: brightness(1.06);
+  transform: translateY(-1.5px) scale(1.018);
+  filter: brightness(1.09);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.42),
-    inset 0 -2px 6px rgba(0, 28, 95, 0.32),
-    0 14px 26px -10px rgba(0, 90, 220, 0.68);
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.44),
+    inset 0 -3px 11px rgba(0, 230, 255, 0.54),
+    0 14px 28px -8px rgba(0, 148, 255, 0.68);
 }
 .gw-root .fizlab-neo-btn:active {
-  transform: scale(0.96);
+  transform: scale(0.955);
 }
 .gw-root .fizlab-neo-btn:focus-visible {
   outline: 2px solid #00A2FF;
   outline-offset: 3px;
 }
-.gw-root[data-theme="dark"] .fizlab-neo-btn {
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.62),
-    inset 0 0 0 1px rgba(125, 211, 252, 0.35),
-    inset 0 -2px 6px rgba(0, 24, 90, 0.45),
-    0 10px 24px -8px rgba(0, 120, 255, 0.56);
-}
 
-/* Liquid Glass Topic / Chapter Rows (.lc-row / .lc-box) */
+/* Topic / Chapter Rows */
 .gw-root .fizlab-neo-topic-row {
   width: 100%;
   display: flex;
@@ -1405,40 +2065,28 @@ const labWorkspaceOverrides = `
   gap: 12px;
   text-align: left;
   padding: 11px 14px;
-  border-radius: 14px;
-  border: none;
-  background: rgba(255, 255, 255, 0.42);
+  border-radius: 15px;
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(180deg, rgba(16, 42, 92, 0.18) 0%, rgba(6, 18, 48, 0.30) 100%), var(--gd-inner);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.8),
-    inset 0 0 0 1px rgba(11, 19, 43, 0.08);
-  color: #0B132B;
+    inset 0 1.5px 1px var(--gd-edge-light),
+    inset 0 -2px 5px var(--gd-edge-shade);
+  color: var(--gd-ink);
   font-size: 13.5px;
-  font-weight: 540;
+  font-weight: 560;
   line-height: 1.45;
   letter-spacing: 0;
   cursor: pointer;
-  transition: background 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease, transform 0.24s cubic-bezier(0.25, 1.25, 0.35, 1);
 }
 .gw-root .fizlab-neo-topic-row:hover {
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--gd-raised);
+  border-color: rgba(186, 230, 253, 0.72);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    inset 0 0 0 1.5px rgba(0, 162, 255, 0.46),
-    0 6px 16px -10px rgba(0, 70, 140, 0.32);
-  transform: translateX(2px);
-}
-.gw-root[data-theme="dark"] .fizlab-neo-topic-row {
-  background: rgba(255, 255, 255, 0.055);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 0 0 1px rgba(241, 247, 255, 0.11);
-  color: #F1F7FF;
-}
-.gw-root[data-theme="dark"] .fizlab-neo-topic-row:hover {
-  background: rgba(46, 155, 255, 0.12);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 0 0 1.5px rgba(46, 155, 255, 0.5);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -2px 6px rgba(0, 162, 255, 0.24),
+    0 8px 18px -10px rgba(0, 118, 255, 0.36);
+  transform: translateX(3px);
 }
 
 .gw-root .fizlab-quiz-scope {
@@ -1452,61 +2100,40 @@ const labWorkspaceOverrides = `
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  border: none;
-  background: rgba(255, 255, 255, 0.36);
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(180deg, rgba(16, 42, 92, 0.18) 0%, rgba(6, 18, 48, 0.30) 100%), var(--gd-inner);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.85),
-    inset 0 0 0 1px rgba(11, 19, 43, 0.1);
-  color: #0B132B;
+    inset 0 1px 1px var(--gd-edge-light),
+    inset 0 -1.5px 4px var(--gd-edge-shade);
+  color: var(--gd-ink);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 640;
   cursor: pointer;
-  transition: background 0.18s ease, box-shadow 0.18s ease, color 0.18s ease, transform 0.18s ease;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.2s ease, transform 0.22s cubic-bezier(0.25, 1.25, 0.35, 1);
 }
 .gw-root .fizlab-quiz-num-btn:hover {
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--gd-raised);
+  border-color: rgba(125, 211, 252, 0.75);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.92),
-    inset 0 0 0 1.5px #00A2FF;
+    inset 0 1px 1px rgba(255, 255, 255, 0.82),
+    inset 0 -2px 5px rgba(0, 162, 255, 0.24);
+  transform: translateY(-1px);
 }
 .gw-root .fizlab-quiz-num-btn[data-answered="true"] {
-  background: rgba(46, 155, 255, 0.2);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.8),
-    inset 0 0 0 1px rgba(0, 128, 255, 0.45);
-  color: #0050CC;
-}
-.gw-root .fizlab-quiz-num-btn[data-active="true"] {
-  background: linear-gradient(160deg, #2E9BFF 0%, #0050CC 100%);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.72),
-    0 6px 14px -5px rgba(0, 80, 204, 0.56);
-  color: #FFFFFF;
-}
-.gw-root[data-theme="dark"] .fizlab-quiz-num-btn {
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.18),
-    inset 0 0 0 1px rgba(241, 247, 255, 0.14);
-  color: #F1F7FF;
-}
-.gw-root[data-theme="dark"] .fizlab-quiz-num-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 0 0 1.5px #2E9BFF;
-}
-.gw-root[data-theme="dark"] .fizlab-quiz-num-btn[data-answered="true"] {
-  background: rgba(46, 155, 255, 0.2);
-  box-shadow: inset 0 0 0 1px rgba(46, 155, 255, 0.5);
+  background: linear-gradient(180deg, rgba(125, 211, 252, 0.24) 0%, rgba(0, 162, 255, 0.22) 100%);
+  border-color: rgba(125, 211, 252, 0.56);
   color: #BAE6FD;
 }
-.gw-root[data-theme="dark"] .fizlab-quiz-num-btn[data-active="true"] {
-  background: linear-gradient(160deg, #2E9BFF 0%, #0050CC 100%);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.58),
-    0 6px 16px -5px rgba(0, 120, 255, 0.55);
+.gw-root .fizlab-quiz-num-btn[data-active="true"] {
+  background: linear-gradient(160deg, rgba(89, 219, 255, 0.72) 0%, rgba(0, 148, 255, 0.84) 55%, rgba(0, 82, 204, 0.90) 100%);
+  border-color: rgba(224, 242, 254, 0.76);
   color: #FFFFFF;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -2px 6px rgba(0, 212, 255, 0.42),
+    0 6px 14px -4px rgba(0, 132, 255, 0.52);
 }
 
 .gw-root .fizlab-quiz-option {
@@ -1517,149 +2144,113 @@ const labWorkspaceOverrides = `
   gap: 12px;
   padding: 12px 14px;
   border-radius: 16px;
-  border: none;
-  background: rgba(255, 255, 255, 0.44);
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(180deg, rgba(16, 42, 92, 0.18) 0%, rgba(6, 18, 48, 0.30) 100%), var(--gd-inner);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.85),
-    inset 0 0 0 1px rgba(11, 19, 43, 0.1);
-  color: #0B132B;
+    inset 0 1.5px 1px var(--gd-edge-light),
+    inset 0 -2px 5px var(--gd-edge-shade);
+  color: var(--gd-ink);
   text-align: left;
   letter-spacing: 0;
   cursor: pointer;
-  transition: background 0.18s ease, box-shadow 0.18s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.25, 1.25, 0.35, 1);
 }
 .gw-root .fizlab-quiz-option:hover {
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--gd-raised);
+  border-color: rgba(186, 230, 253, 0.72);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.92),
-    inset 0 0 0 1.5px rgba(0, 162, 255, 0.52);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.85),
+    inset 0 -2px 6px rgba(0, 162, 255, 0.24);
+  transform: translateY(-1px);
 }
 .gw-root .fizlab-quiz-option[aria-pressed="true"] {
-  background: rgba(46, 155, 255, 0.18);
+  background: linear-gradient(160deg, rgba(89, 219, 255, 0.32) 0%, rgba(0, 148, 255, 0.40) 100%);
+  border-color: rgba(125, 211, 252, 0.85);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.85),
-    inset 0 0 0 1.5px #0077E6;
-}
-.gw-root[data-theme="dark"] .fizlab-quiz-option {
-  background: rgba(255, 255, 255, 0.055);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.16),
-    inset 0 0 0 1px rgba(241, 247, 255, 0.13);
-  color: #F1F7FF;
-}
-.gw-root[data-theme="dark"] .fizlab-quiz-option:hover {
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: inset 0 0 0 1.5px rgba(46, 155, 255, 0.56);
-}
-.gw-root[data-theme="dark"] .fizlab-quiz-option[aria-pressed="true"] {
-  background: rgba(46, 155, 255, 0.22);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.34),
-    inset 0 0 0 1.5px #2E9BFF;
-  color: #FFFFFF;
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.82),
+    inset 0 -2.5px 7px rgba(0, 162, 255, 0.34),
+    0 8px 18px -8px rgba(0, 132, 255, 0.42);
 }
 
-/* Secondary Frosted Liquid Pill Buttons (.lc-pay resting state) */
-.gw-root .fizlab-quiz-secondary-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 18px;
-  border-radius: 999px;
-  border: none;
-  background: rgba(255, 255, 255, 0.34);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.52),
-    inset 0 -2px 6px rgba(0, 162, 255, 0.14),
-    0 8px 20px -10px rgba(0, 70, 140, 0.42);
-  color: #0B132B;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.3, 1.5, 0.5, 1), background 0.2s ease, box-shadow 0.2s ease;
-}
-.gw-root .fizlab-quiz-secondary-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.56);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.96),
-    inset 0 0 0 1px rgba(0, 162, 255, 0.36),
-    inset 0 -2px 6px rgba(0, 162, 255, 0.2),
-    0 10px 22px -10px rgba(0, 70, 140, 0.48);
-}
-.gw-root .fizlab-quiz-secondary-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-.gw-root[data-theme="dark"] .fizlab-quiz-secondary-btn {
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.34),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 8px 20px -10px rgba(0, 0, 0, 0.65);
-  color: #F1F7FF;
-}
-.gw-root[data-theme="dark"] .fizlab-quiz-secondary-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.42),
-    inset 0 0 0 1px rgba(46, 155, 255, 0.42),
-    0 10px 22px -8px rgba(0, 0, 0, 0.72);
-}
-
+/* Secondary Clear Water-Drop Pill Buttons (.lc-pay glass droplet geometry) */
+.gw-root .fizlab-quiz-secondary-btn,
 .gw-root .fizlab-lib-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  padding: 6px 14px;
+  padding: 7px 15px;
   border-radius: 999px;
-  border: none;
-  background: rgba(255, 255, 255, 0.36);
+  border: 1px solid rgba(224, 242, 254, 0.56);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(12, 34, 82, 0.44) 55%,
+    rgba(0, 148, 255, 0.34) 100%
+  );
+  color: var(--gd-ink);
+  -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  backdrop-filter: blur(12px) saturate(1.3);
+  text-shadow: 0 1px 4px rgba(2, 6, 20, 0.78);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.9),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.52),
-    inset 0 -2px 6px rgba(0, 162, 255, 0.14),
-    0 8px 18px -10px rgba(0, 70, 140, 0.4);
-  color: #0B132B;
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.86),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.32),
+    inset 0 -2.5px 7px rgba(0, 162, 255, 0.28),
+    0 8px 20px -10px rgba(0, 40, 110, 0.52);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 720;
   letter-spacing: 0;
   white-space: nowrap;
   flex-shrink: 0;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.3, 1.5, 0.5, 1), background 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.3s cubic-bezier(0.25, 1.25, 0.35, 1),
+    background 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.25s ease;
 }
-.gw-root .fizlab-lib-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.62);
-  transform: translateY(-0.5px);
+.gw-root[data-theme="dark"] .fizlab-quiz-secondary-btn,
+.gw-root[data-theme="dark"] .fizlab-lib-btn {
+  border-color: rgba(186, 230, 253, 0.38);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(8, 22, 56, 0.58) 55%,
+    rgba(0, 148, 255, 0.28) 100%
+  );
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.96),
-    inset 0 0 0 1px rgba(0, 162, 255, 0.36),
-    0 10px 20px -10px rgba(0, 70, 140, 0.45);
+    inset 0 1px 1px rgba(255, 255, 255, 0.44),
+    inset 0 0 0 1px rgba(186, 230, 253, 0.22),
+    inset 0 -2.5px 7px rgba(0, 162, 255, 0.28),
+    0 8px 20px -10px rgba(0, 0, 0, 0.65);
 }
+.gw-root .fizlab-quiz-secondary-btn:hover:not(:disabled),
+.gw-root .fizlab-lib-btn:hover:not(:disabled) {
+  border-color: rgba(186, 230, 253, 0.85);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(16, 44, 102, 0.56) 55%,
+    rgba(0, 162, 255, 0.42) 100%
+  );
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+    inset 0 0 0 1px rgba(186, 230, 253, 0.55),
+    inset 0 -3px 9px rgba(0, 162, 255, 0.38),
+    0 12px 24px -10px rgba(0, 90, 180, 0.58);
+  transform: translateY(-1.5px) scale(1.015);
+}
+.gw-root .fizlab-quiz-secondary-btn:active:not(:disabled),
+.gw-root .fizlab-lib-btn:active:not(:disabled) {
+  transform: scale(0.955);
+}
+.gw-root .fizlab-quiz-secondary-btn:disabled,
 .gw-root .fizlab-lib-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-}
-.gw-root[data-theme="dark"] .fizlab-lib-btn {
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.34),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
-    0 8px 18px -10px rgba(0, 0, 0, 0.65);
-  color: #F1F7FF;
-}
-.gw-root[data-theme="dark"] .fizlab-lib-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.15);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.42),
-    inset 0 0 0 1px rgba(46, 155, 255, 0.42),
-    0 10px 20px -8px rgba(0, 0, 0, 0.72);
 }
 
 .gw-root .fizlab-lib-select {
@@ -1667,54 +2258,64 @@ const labWorkspaceOverrides = `
   max-width: 100%;
   padding: 0 12px;
   border-radius: 14px;
-  border: none;
-  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(210, 240, 255, 0.06) 100%), var(--gd-inner);
   box-shadow:
-    inset 0 0 0 1px rgba(11, 19, 43, 0.1),
-    inset 0 1px 2px rgba(0, 40, 90, 0.06);
-  color: #0B132B;
+    inset 0 1px 1px var(--gd-edge-light),
+    inset 0 -2px 5px var(--gd-edge-shade);
+  color: var(--gd-ink);
   font-size: 12px;
-  font-weight: 540;
+  font-weight: 560;
   letter-spacing: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.gw-root[data-theme="dark"] .fizlab-lib-select {
-  background: rgba(16, 28, 60, 0.84);
-  box-shadow:
-    inset 0 0 0 1px rgba(241, 247, 255, 0.14),
-    inset 0 1px 2px rgba(0, 0, 0, 0.3);
-  color: #F1F7FF;
+.gw-root .fizlab-lib-select:focus {
+  outline: none;
+  border-color: #00A2FF;
+  box-shadow: 0 0 0 3px rgba(0, 162, 255, 0.22);
 }
 
 .gw-root .fizlab-lib-input {
-  width: 54px;
+  width: 56px;
   height: 36px;
-  padding: 0 8px;
+  padding: 0 10px;
   border-radius: 14px;
-  border: none;
-  background: rgba(255, 255, 255, 0.42);
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(210, 240, 255, 0.06) 100%), var(--gd-inner);
   box-shadow:
-    inset 0 0 0 1px rgba(11, 19, 43, 0.1),
-    inset 0 1px 2px rgba(0, 40, 90, 0.06);
-  color: #0B132B;
+    inset 0 1px 1px var(--gd-edge-light),
+    inset 0 -2px 5px var(--gd-edge-shade);
+  color: var(--gd-ink);
+  caret-color: #00A2FF;
   font-size: 12px;
   font-weight: 600;
   text-align: center;
   letter-spacing: 0;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
-.gw-root[data-theme="dark"] .fizlab-lib-input {
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow:
-    inset 0 0 0 1px rgba(241, 247, 255, 0.14),
-    inset 0 1px 2px rgba(0, 0, 0, 0.3);
-  color: #F1F7FF;
+.gw-root .fizlab-lib-input::placeholder {
+  color: var(--gd-muted);
+  opacity: 0.72;
+}
+.gw-root .fizlab-lib-input:focus {
+  outline: none;
+  border-color: #00A2FF;
+  box-shadow: 0 0 0 3px rgba(0, 162, 255, 0.24);
+  background: var(--gd-raised);
 }
 
 .gw-root.fizlab-gw-lab .fizlab-bottom-dock {
   padding: 14px 18px;
   border-radius: 26px;
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(155deg, var(--gd-card-light), transparent 62%), var(--gd-card);
+  box-shadow:
+    inset 0 1.5px 1px var(--gd-edge-light),
+    inset 0 -2px 6px var(--gd-edge-shade),
+    0 14px 36px -14px rgb(var(--gd-dark-shadow) / 34%);
 }
 .gw-root.fizlab-gw-lab .fizlab-rail {
   position: absolute;
@@ -1723,35 +2324,39 @@ const labWorkspaceOverrides = `
   transform: translateY(-50%);
   margin-top: 0;
   border-radius: 999px;
+  border: 1px solid var(--gd-rim);
+  background: linear-gradient(165deg, var(--gd-gloss), transparent 32% 73%, var(--gd-gloss)), var(--gd-rail);
+  box-shadow:
+    inset 0 1.5px 1px var(--gd-edge-light),
+    inset 0 -2px 6px var(--gd-edge-shade);
 }
 .gw-root.fizlab-gw-lab .fizlab-rail button {
   border-radius: 999px;
+  color: var(--gd-ink);
+  transition: transform 0.24s cubic-bezier(0.25, 1.25, 0.35, 1), background 0.2s ease, box-shadow 0.22s ease;
 }
 .gw-root.fizlab-gw-lab .fizlab-rail button[aria-current="page"] {
-  background: linear-gradient(160deg, #2E9BFF 0%, #0050CC 100%);
-  color: #FFFFFF;
+  background: linear-gradient(160deg, rgba(96, 224, 255, 0.72) 0%, rgba(0, 148, 255, 0.84) 55%, rgba(0, 82, 204, 0.90) 100%);
+  color: var(--gd-pick-ink);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.88),
+    inset 0 -2px 6px rgba(0, 212, 255, 0.42),
+    0 6px 14px -4px rgba(0, 132, 255, 0.52);
 }
-@media (min-width: 1550px) {
-  .gw-root.fizlab-gw-lab {
-    padding-top: 0;
-  }
-  .gw-root.fizlab-gw-lab .fizlab-hud-card {
-    padding: 12px 18px;
-  }
-}
+
 @media (max-width: 700px) {
   .gw-root.fizlab-gw-lab .fizlab-topbar,
   .fizlab-neo-topbar {
     height: auto;
     min-height: 48px;
     padding: 8px 14px;
-    border-radius: 24px;
+    border-radius: 22px;
     flex-wrap: wrap;
     gap: 8px;
   }
   .fizlab-neo-card {
-    border-radius: 26px;
-    padding: 16px 16px;
+    border-radius: 22px;
+    padding: 16px;
   }
   .gw-root.fizlab-gw-lab .fizlab-lab-dock button {
     padding: 6px 11px;
@@ -1760,11 +2365,21 @@ const labWorkspaceOverrides = `
 }
 @media (prefers-reduced-motion: reduce) {
   .gw-root .fizlab-neo-card,
+  .gw-root .fizlab-neo-card.is-interactive::after,
   .gw-root .fizlab-neo-btn,
+  .gw-root .fizlab-neo-btn::after,
   .gw-root .fizlab-neo-icon,
   .gw-root .fizlab-neo-topic-row,
+  .gw-root .fizlab-quiz-num-btn,
+  .gw-root .fizlab-quiz-option,
   .gw-root .fizlab-quiz-secondary-btn,
-  .gw-root .fizlab-lib-btn {
+  .gw-root .fizlab-quiz-secondary-btn::after,
+  .gw-root .fizlab-lib-btn,
+  .gw-root .fizlab-lib-btn::after,
+  .gw-root.fizlab-gw-lab .gw-button,
+  .gw-root.fizlab-gw-lab .gw-button::after,
+  .gw-root.fizlab-gw-lab .fizlab-lab-dock button,
+  .gw-root.fizlab-gw-lab .gw-segment button {
     transition: none;
   }
 }

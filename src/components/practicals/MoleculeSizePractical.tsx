@@ -4,9 +4,12 @@ import {
   CheckCircle2,
   Droplets,
   Eye,
+  HelpCircle,
+  Loader2,
   RotateCcw,
   Ruler,
   Target,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -37,7 +40,7 @@ const CAMERA_PRESETS: { id: MoleculeCameraPreset; label: string }[] = [
 ];
 
 export default function MoleculeSizePractical({
-  theme = 'dark',
+  theme = 'light',
 }: MoleculeSizePracticalProps) {
   const [dropped, setDropped] = useState(false);
   const [measuredDiameter, setMeasuredDiameter] = useState<number | null>(null);
@@ -52,6 +55,9 @@ export default function MoleculeSizePractical({
   const [camPreset, setCamPreset] = useState<MoleculeCameraPreset>('overview');
   const [showMolecules, setShowMolecules] = useState(false);
   const [contextLost, setContextLost] = useState(false);
+  const [simStatus, setSimStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [engineNonce, setEngineNonce] = useState(0);
+  const [showHelp, setShowHelp] = useState(false);
 
   const mountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<MoleculeFilmSceneEngine | null>(null);
@@ -67,33 +73,49 @@ export default function MoleculeSizePractical({
     const container = mountRef.current;
     if (!container) return;
 
-    const engine = new MoleculeFilmSceneEngine(
-      container,
-      {
-        dropped: false,
-        measuredDiameterCm: null,
-        targetFilmDiameterCm: MOLECULE_SIZE_TARGET_FILM_DIAMETER_CM,
-        showMolecules: false,
-      },
-      theme
-    );
-    engineRef.current = engine;
+    setSimStatus('loading');
+    setContextLost(false);
+    let engine: MoleculeFilmSceneEngine | null = null;
+    let rafId = 0;
+    let canvas: HTMLCanvasElement | null = null;
 
-    const canvas = container.querySelector('canvas');
     const handleContextLost = (e: Event) => {
       e.preventDefault();
       setContextLost(true);
     };
     const handleContextRestored = () => {
       setContextLost(false);
+      setSimStatus('ready');
     };
 
-    if (canvas) {
-      canvas.addEventListener('webglcontextlost', handleContextLost);
-      canvas.addEventListener('webglcontextrestored', handleContextRestored);
+    try {
+      engine = new MoleculeFilmSceneEngine(
+        container,
+        {
+          dropped,
+          measuredDiameterCm: measuredDiameter,
+          targetFilmDiameterCm: MOLECULE_SIZE_TARGET_FILM_DIAMETER_CM,
+          showMolecules,
+        },
+        theme
+      );
+      engineRef.current = engine;
+
+      canvas = container.querySelector('canvas');
+      if (canvas) {
+        canvas.addEventListener('webglcontextlost', handleContextLost);
+        canvas.addEventListener('webglcontextrestored', handleContextRestored);
+      }
+
+      rafId = requestAnimationFrame(() => {
+        setSimStatus('ready');
+      });
+    } catch {
+      setSimStatus('error');
     }
 
     return () => {
+      cancelAnimationFrame(rafId);
       if (canvas) {
         canvas.removeEventListener('webglcontextlost', handleContextLost);
         canvas.removeEventListener(
@@ -101,12 +123,12 @@ export default function MoleculeSizePractical({
           handleContextRestored
         );
       }
-      engine.dispose();
+      engine?.dispose();
       engineRef.current = null;
     };
-    // Mount WebGL canvas once per view lifecycle; state & theme sync below.
+    // Mount WebGL canvas per lifecycle or retry; state & theme sync below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [engineNonce]);
 
   useEffect(() => {
     engineRef.current?.updateState({
@@ -218,20 +240,20 @@ export default function MoleculeSizePractical({
                 <Droplets size={15} aria-hidden="true" />
               </span>
               <div>
-                <div className="text-[11px] font-mono-tabular text-sky-700/85 dark:text-sky-300/85">
+                <div className="text-[11px] font-mono-tabular text-[#2563EB]/90 dark:text-[#60A5FA]/90">
                   3D Tajriba stendi
                 </div>
-                <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                <div className="text-sm font-semibold text-[var(--gd-ink)]">
                   Suv yuzasidagi moy plyonkasi
                 </div>
               </div>
             </div>
-            <span className="font-mono-tabular text-[11px] font-semibold text-sky-800 dark:text-sky-200">
+            <span className="font-mono-tabular text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
               V = 0,004 mm³
             </span>
           </div>
 
-          {/* Camera presets & monolayer toggle cleanly docked above the 3D stage */}
+          {/* Camera presets, monolayer toggle & 3D help docked above stage */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
               {CAMERA_PRESETS.map((preset) => (
@@ -239,6 +261,7 @@ export default function MoleculeSizePractical({
                   key={preset.id}
                   type="button"
                   aria-pressed={camPreset === preset.id}
+                  title={`${preset.label} kamera ko‘rinishi`}
                   onClick={() => handleCameraPreset(preset.id)}
                   className="fizlab-sim-ctrl"
                 >
@@ -246,52 +269,107 @@ export default function MoleculeSizePractical({
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              aria-pressed={showMolecules}
-              onClick={() => setShowMolecules((prev) => !prev)}
-              title="Bir qatlamli molekulyar tuzilmani ko‘rsatish"
-              className="fizlab-sim-ctrl"
-            >
-              <Atom size={12} aria-hidden="true" />
-              <span>Molekulalar</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={showMolecules}
+                onClick={() => setShowMolecules((prev) => !prev)}
+                title="Bir qatlamli molekulyar tuzilmani ko‘rsatish"
+                aria-label="Bir qatlamli molekulyar tuzilmani ko‘rsatish"
+                className="fizlab-sim-ctrl"
+              >
+                <Atom size={12} aria-hidden="true" />
+                <span>Molekulalar</span>
+              </button>
+              <button
+                type="button"
+                aria-expanded={showHelp}
+                onClick={() => setShowHelp((v) => !v)}
+                title="3D boshqaruv yordami"
+                aria-label="3D boshqaruv yordami"
+                className="fizlab-sim-ctrl"
+              >
+                <HelpCircle size={12} aria-hidden="true" />
+                <span>Yordam</span>
+              </button>
+            </div>
           </div>
 
-          {/* Interactive 3D Three.js Stage (no backdrop-blur over WebGL canvas) */}
-          <div className="relative w-full h-[330px] sm:h-[400px] rounded-2xl overflow-hidden border border-white/55 dark:border-white/14 bg-[#DCEBF5] dark:bg-[#050A1C]">
+          {/* Interactive 3D Three.js Stage (preserved dark backdrop for crisp WebGL legibility) */}
+          <div className="fizlab-3d-stage relative w-full h-[330px] sm:h-[400px] rounded-2xl overflow-hidden border border-slate-700/80 bg-[#050A1C]">
             <div
               ref={mountRef}
               className="w-full h-full cursor-grab active:cursor-grabbing"
               aria-label="Suv yuzasidagi moy plyonkasi — 3D laboratoriya tajribasi"
             />
 
-            {contextLost && (
-              <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#DCEBF5]/95 dark:bg-[#050A1C]/95 p-5 text-center">
-                <div className="glass-hud rounded-xl p-4 max-w-xs space-y-1">
-                  <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    3D sahna tiklanmoqda
+            {simStatus === 'loading' && !contextLost && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-[#050A1C]/90 p-5 text-center">
+                <Loader2 className="h-7 w-7 animate-spin text-[#60A5FA]" aria-hidden="true" />
+                <div className="text-sm font-semibold text-white">
+                  Yuklanmoqda…
+                </div>
+                <p className="text-xs text-slate-300">
+                  3D vanna va molekulyar plyonka sahnasi tayyorlanmoqda.
+                </p>
+              </div>
+            )}
+
+            {(simStatus === 'error' || contextLost) && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#050A1C]/95 p-5 text-center">
+                <div className="rounded-2xl border border-white/15 bg-slate-900/90 p-4 max-w-xs space-y-2.5 text-white shadow-xl">
+                  <div className="text-sm font-semibold">
+                    {contextLost ? '3D sahna tiklanmoqda' : '3D sahna yuklanmadi'}
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
-                    WebGL konteksti qayta ishga tushmoqda.
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {contextLost
+                      ? 'WebGL konteksti qayta ishga tushmoqda. Zarurat bo‘lsa qayta urining.'
+                      : 'Brauzerda WebGL ishga tushishida xatolik yuz berdi.'}
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => setEngineNonce((n) => n + 1)}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#1D4ED8] transition cursor-pointer"
+                  >
+                    <RotateCcw size={13} aria-hidden="true" />
+                    <span>Qayta urinish</span>
+                  </button>
                 </div>
               </div>
             )}
 
-            {/* Top-left live stage status (no backdrop-blur) */}
+            {showHelp && (
+              <div className="absolute top-12 right-2.5 z-20 w-64 rounded-2xl border border-white/20 bg-slate-900/95 p-3 text-xs text-slate-100 shadow-2xl space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-white">3D boshqaruv</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowHelp(false)}
+                    aria-label="Yordamni yopish"
+                    className="rounded-md p-0.5 text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+                <p className="text-[11px] leading-relaxed text-slate-300">
+                  Sichqoncha yoki barmoq bilan aylantiring, g‘ildirak bilan yaqinlashtiring. “Yuqoridan” tugmasi chizg‘ichni aniq o‘qishga yordam beradi.
+                </p>
+              </div>
+            )}
+
+            {/* Top-left live stage status (high-contrast dark HUD pill) */}
             <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 max-w-[260px]">
-              <div className="glass-hud rounded-xl px-2.5 py-1.5 text-[11px] leading-snug">
+              <div className="rounded-xl border border-white/15 bg-slate-900/85 px-2.5 py-1.5 text-[11px] leading-snug shadow-md">
                 {!dropped ? (
-                  <span className="font-medium text-slate-800 dark:text-slate-200">
+                  <span className="font-medium text-slate-100">
                     Tomchi tomizilmagan
                   </span>
                 ) : measuredDiameter !== null ? (
-                  <span className="font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-300">
+                  <span className="font-mono-tabular font-semibold text-[#60A5FA]">
                     D = {formatFixed(measuredDiameter, 1)} sm tasdiqlandi
                   </span>
                 ) : (
-                  <span className="font-medium text-sky-800 dark:text-sky-200">
+                  <span className="font-medium text-[#60A5FA]">
                     Chizg‘ich bo‘ylab plyonka diametrini o‘qing
                   </span>
                 )}
@@ -300,7 +378,7 @@ export default function MoleculeSizePractical({
 
             {/* Bottom-left orbit controls hint */}
             <div className="pointer-events-none hidden sm:block absolute bottom-2.5 left-2.5 z-10">
-              <div className="glass-hud rounded-xl px-2.5 py-1 text-[10px] text-slate-700 dark:text-slate-300">
+              <div className="rounded-xl border border-white/15 bg-slate-900/85 px-2.5 py-1 text-[10px] text-slate-300">
                 Sichqoncha: aylantirish · g‘ildirak: yaqinlashtirish
               </div>
             </div>
@@ -311,6 +389,7 @@ export default function MoleculeSizePractical({
                 <button
                   type="button"
                   onClick={() => handleCameraPreset('top')}
+                  title="Chizg‘ichga yuqoridan qarash"
                   className="fizlab-sim-ctrl"
                 >
                   <Ruler size={12} aria-hidden="true" />
@@ -320,9 +399,9 @@ export default function MoleculeSizePractical({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--gd-muted)]">
             <span className="inline-flex items-center gap-1.5">
-              <Eye size={12} className="text-sky-600 dark:text-sky-400" aria-hidden="true" />
+              <Eye size={12} className="text-[#2563EB] dark:text-[#60A5FA]" aria-hidden="true" />
               <span>
                 3D vannada talk kukuni va 0–10 sm chizg‘ich yordamida plyonka chetlarini kuzating
               </span>
@@ -332,7 +411,7 @@ export default function MoleculeSizePractical({
 
         <div className="space-y-3">
           <div className="fizlab-neo-well !p-3">
-            <div className="text-xs font-semibold text-slate-900 dark:text-white mb-2">
+            <div className="text-xs font-semibold text-[var(--gd-ink)] mb-2">
               1-qadam. Tomchini tomizing
             </div>
             <button
@@ -343,14 +422,14 @@ export default function MoleculeSizePractical({
               <Droplets size={14} aria-hidden="true" />
               <span>{dropped ? 'Qayta tomizish' : 'Tomchini tomizish'}</span>
             </button>
-            <p className="mt-2 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+            <p className="mt-2 text-[11px] leading-snug text-[var(--gd-muted)]">
               Pipetkadan tushgan moy tomchisi suv yuzasida talk kukunini chetga
               surib, bir molekula qalinlikdagi plyonka hosil qiladi.
             </p>
           </div>
 
           <div className="fizlab-neo-well !p-3">
-            <div className="text-xs font-semibold text-slate-900 dark:text-white mb-2">
+            <div className="text-xs font-semibold text-[var(--gd-ink)] mb-2">
               2-qadam. Plyonka diametrini o‘lchang
             </div>
             <div className="flex items-center gap-2">
@@ -371,9 +450,9 @@ export default function MoleculeSizePractical({
                 disabled={!dropped || measuredDiameter !== null}
                 placeholder="masalan: 5,0"
                 aria-label="Plyonka diametri, santimetr"
-                className="w-full rounded-xl border border-white/75 bg-white/60 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-[#00A2FF] focus:ring-2 focus:ring-[#00A2FF]/25 disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.07] dark:text-white"
+                className="w-full rounded-xl border border-[var(--gd-line)] bg-[var(--gd-inner)] px-3 py-2 text-sm text-[var(--gd-ink)] outline-none transition focus:border-[var(--gd-focus)] focus:bg-[var(--gd-raised)] focus:ring-2 focus:ring-[var(--gd-focus)]/20 disabled:opacity-50"
               />
-              <span className="text-xs text-slate-600 dark:text-slate-400">
+              <span className="text-xs text-[var(--gd-muted)]">
                 sm
               </span>
               <button
@@ -388,7 +467,7 @@ export default function MoleculeSizePractical({
             {diameterError && (
               <p
                 role="status"
-                className="mt-2 flex items-start gap-1 text-[11px] text-rose-700 dark:text-rose-300"
+                className="mt-2 flex items-start gap-1 text-[11px] text-[#DC2626] dark:text-[#F87171]"
               >
                 <XCircle
                   size={13}
@@ -399,7 +478,7 @@ export default function MoleculeSizePractical({
               </p>
             )}
             {measuredDiameter !== null && measurement && (
-              <div className="mt-2 rounded-xl bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-800 dark:text-emerald-300">
+              <div className="mt-2 rounded-xl bg-[#2563EB]/10 dark:bg-[#60A5FA]/12 px-3 py-2 text-[11px] text-[#2563EB] dark:text-[#60A5FA]">
                 <div className="flex items-center gap-1 font-semibold">
                   <CheckCircle2 size={13} aria-hidden="true" />
                   <span>O‘lchov qabul qilindi</span>
@@ -413,10 +492,10 @@ export default function MoleculeSizePractical({
           </div>
 
           <div className="fizlab-neo-well !p-3">
-            <div className="text-xs font-semibold text-slate-900 dark:text-white mb-1">
+            <div className="text-xs font-semibold text-[var(--gd-ink)] mb-1">
               3-qadam. Molekula diametrini hisoblang
             </div>
-            <p className="mb-2 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+            <p className="mb-2 text-[11px] leading-snug text-[var(--gd-muted)]">
               d = V / S, bunda V = 0,004 mm³ = 4·10⁻¹² m³. Natijani nanometrda
               kiriting (1 nm = 10⁻⁹ m).
             </p>
@@ -438,9 +517,9 @@ export default function MoleculeSizePractical({
                 disabled={measurement === null || isSolved}
                 placeholder="masalan: 2,0"
                 aria-label="Molekula diametri, nanometr"
-                className="w-full rounded-xl border border-white/75 bg-white/60 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-[#00A2FF] focus:ring-2 focus:ring-[#00A2FF]/25 disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.07] dark:text-white"
+                className="w-full rounded-xl border border-[var(--gd-line)] bg-[var(--gd-inner)] px-3 py-2 text-sm text-[var(--gd-ink)] outline-none transition focus:border-[var(--gd-focus)] focus:bg-[var(--gd-raised)] focus:ring-2 focus:ring-[var(--gd-focus)]/20 disabled:opacity-50"
               />
-              <span className="text-xs text-slate-600 dark:text-slate-400">
+              <span className="text-xs text-[var(--gd-muted)]">
                 nm
               </span>
               <button
@@ -458,8 +537,8 @@ export default function MoleculeSizePractical({
                 role="status"
                 className={`mt-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[11px] ${
                   answerStatus === 'correct'
-                    ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
-                    : 'bg-rose-500/10 text-rose-800 dark:text-rose-300'
+                    ? 'bg-[#2563EB]/12 text-[#2563EB] dark:bg-[#60A5FA]/14 dark:text-[#60A5FA]'
+                    : 'bg-[#DC2626]/12 text-[#DC2626] dark:bg-[#F87171]/14 dark:text-[#F87171]'
                 }`}
               >
                 {answerStatus === 'correct' ? (
@@ -494,10 +573,10 @@ export default function MoleculeSizePractical({
       </div>
 
       <div className="fizlab-neo-well !p-3">
-        <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+        <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--gd-ink)]">
           <Target
             size={14}
-            className="text-sky-600 dark:text-sky-400"
+            className="text-[#2563EB] dark:text-[#60A5FA]"
             aria-hidden="true"
           />
           <span>Bajarish bosqichlari</span>
@@ -508,8 +587,8 @@ export default function MoleculeSizePractical({
               key={step.label}
               className={`rounded-xl px-2.5 py-2 text-[11px] ring-1 ring-inset ${
                 step.done
-                  ? 'bg-emerald-500/10 text-emerald-800 ring-emerald-500/30 dark:text-emerald-300'
-                  : 'bg-white/40 text-slate-600 ring-slate-900/10 dark:bg-white/5 dark:text-slate-400 dark:ring-white/10'
+                  ? 'bg-[#2563EB]/12 text-[#2563EB] ring-[#2563EB]/30 dark:bg-[#60A5FA]/14 dark:text-[#60A5FA] dark:ring-[#60A5FA]/30'
+                  : 'bg-[var(--gd-inner)] text-[var(--gd-muted)] ring-[var(--gd-line)]'
               }`}
             >
               <div className="font-mono-tabular opacity-70">

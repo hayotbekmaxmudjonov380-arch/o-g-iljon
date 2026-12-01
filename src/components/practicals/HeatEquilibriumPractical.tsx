@@ -51,41 +51,41 @@ function BeakerPanel({
           <span
             className={`grid h-8 w-8 place-content-center rounded-full ${
               isHot
-                ? 'bg-orange-500/15 text-orange-600 dark:text-orange-300'
-                : 'bg-sky-500/15 text-sky-600 dark:text-sky-300'
+                ? 'bg-[#DC2626]/15 text-[#DC2626] dark:bg-[#F87171]/18 dark:text-[#F87171]'
+                : 'bg-[#2563EB]/15 text-[#2563EB] dark:bg-[#60A5FA]/18 dark:text-[#60A5FA]'
             }`}
           >
             <Icon size={15} aria-hidden="true" />
           </span>
           <div>
-            <div className="text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400">
+            <div className="text-[11px] font-mono-tabular text-[var(--gd-muted)]">
               {isHot ? 'Issiq suv' : 'Sovuq suv'}
             </div>
-            <div className="text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="text-sm font-semibold text-[var(--gd-ink)]">
               {mass} g · {temperature}°C
             </div>
           </div>
         </div>
-        <span className="rounded-full bg-white/60 px-2 py-0.5 text-[10px] font-mono-tabular text-slate-600 ring-1 ring-inset ring-slate-900/10 dark:bg-white/5 dark:text-slate-300 dark:ring-white/10">
+        <span className="rounded-full bg-[var(--gd-card)] border border-[var(--gd-line)] px-2 py-0.5 text-[10px] font-mono-tabular text-[var(--gd-muted)]">
           m{isHot ? '₁' : '₂'}
         </span>
       </div>
 
       <div className="relative mx-auto h-36 w-full max-w-[150px]">
-        <div className="absolute inset-0 overflow-hidden rounded-t-[10px] rounded-b-[26px] border-2 border-slate-300/80 bg-white/35 ring-1 ring-inset ring-white/60 dark:border-white/20 dark:bg-white/5 dark:ring-white/10">
+        <div className="absolute inset-0 overflow-hidden rounded-t-[10px] rounded-b-[26px] border-2 border-[var(--gd-rim)] bg-[var(--gd-card)]">
           <div
             className={`absolute inset-x-0 bottom-0 transition-all duration-500 ease-out ${
               isHot
-                ? 'bg-gradient-to-t from-orange-500/80 via-orange-400/70 to-amber-300/60'
-                : 'bg-gradient-to-t from-sky-600/80 via-sky-500/70 to-cyan-300/60'
+                ? 'bg-gradient-to-t from-[#DC2626]/85 via-[#d9623b]/75 to-[#FBBF24]/65'
+                : 'bg-gradient-to-t from-[#2563EB]/85 via-[#3B82F6]/75 to-[#60A5FA]/65'
             }`}
             style={{ height: `${fill}%` }}
           >
             <div className="absolute inset-x-0 top-0 h-1.5 bg-white/40" />
           </div>
-          <div className="absolute inset-x-0 top-0 h-2 bg-white/50 dark:bg-white/10" />
+          <div className="absolute inset-x-0 top-0 h-2 bg-white/40 dark:bg-white/10" />
         </div>
-        <div className="absolute -right-1 top-1/2 h-1.5 w-3 -translate-y-1/2 rounded-full bg-slate-300 dark:bg-slate-600" />
+        <div className="absolute -right-1 top-1/2 h-1.5 w-3 -translate-y-1/2 rounded-full bg-[var(--gd-rim)]" />
       </div>
 
       <div className="mt-3 space-y-2.5">
@@ -93,11 +93,11 @@ function BeakerPanel({
           <div className="flex items-center justify-between text-[11px]">
             <label
               htmlFor={`${variant}-mass`}
-              className="font-medium text-slate-600 dark:text-slate-400"
+              className="font-medium text-[var(--gd-muted)]"
             >
               Massa (m)
             </label>
-            <span className="font-mono-tabular font-semibold text-slate-900 dark:text-white">
+            <span className="font-mono-tabular font-semibold text-[var(--gd-ink)]">
               {mass} g
             </span>
           </div>
@@ -118,11 +118,11 @@ function BeakerPanel({
           <div className="flex items-center justify-between text-[11px]">
             <label
               htmlFor={`${variant}-temp`}
-              className="font-medium text-slate-600 dark:text-slate-400"
+              className="font-medium text-[var(--gd-muted)]"
             >
               Temperatura (t)
             </label>
-            <span className="font-mono-tabular font-semibold text-slate-900 dark:text-white">
+            <span className="font-mono-tabular font-semibold text-[var(--gd-ink)]">
               {temperature}°C
             </span>
           </div>
@@ -235,10 +235,10 @@ export default function HeatEquilibriumPractical() {
               <Thermometer size={15} aria-hidden="true" />
             </span>
             <div>
-              <div className="text-[11px] font-mono-tabular text-sky-700/85 dark:text-sky-300/85">
+              <div className="text-[11px] font-mono-tabular text-[#2563EB] dark:text-[#60A5FA]">
                 Tajriba
               </div>
-              <div className="text-sm font-semibold text-slate-900 dark:text-white">
+              <div className="text-sm font-semibold text-[var(--gd-ink)]">
                 Aralashma temperaturasini bashorat qiling
               </div>
             </div>
@@ -258,9 +258,9 @@ export default function HeatEquilibriumPractical() {
               disabled={mixed}
               placeholder="masalan: 44"
               aria-label="Aralashma temperaturasi, Selsiy"
-              className="w-full rounded-xl border border-white/75 bg-white/60 px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-[#00A2FF] focus:ring-2 focus:ring-[#00A2FF]/25 disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.07] dark:text-white"
+              className="w-full rounded-xl border border-[var(--gd-rim)] bg-[var(--gd-card)] px-3 py-2 text-sm text-[var(--gd-ink)] outline-none transition focus:border-[#2563EB] dark:focus:border-[#60A5FA] focus:ring-2 focus:ring-[#2563EB]/20 dark:focus:ring-[#60A5FA]/25 disabled:opacity-50"
             />
-            <span className="text-xs text-slate-600 dark:text-slate-400">
+            <span className="text-xs text-[var(--gd-muted)]">
               °C
             </span>
             {!mixed ? (
@@ -284,7 +284,7 @@ export default function HeatEquilibriumPractical() {
             )}
           </div>
 
-          <p className="mt-2 text-[11px] leading-snug text-slate-600 dark:text-slate-400">
+          <p className="mt-2 text-[11px] leading-snug text-[var(--gd-muted)]">
             Issiq va sovuq suv aralashtirilganda issiq suv bergan issiqlik
             sovuq suv olgan issiqlikka teng bo‘ladi: Q₁ = Q₂.
           </p>
@@ -292,10 +292,10 @@ export default function HeatEquilibriumPractical() {
           {feedback && (
             <div
               role="status"
-              className={`mt-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-[11px] ${
+              className={`mt-2 flex items-start gap-1.5 rounded-xl border px-3 py-2 text-[11px] ${
                 feedback.status === 'correct'
-                  ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
-                  : 'bg-rose-500/10 text-rose-800 dark:text-rose-300'
+                  ? 'border-[#2563EB]/30 dark:border-[#60A5FA]/35 bg-[#2563EB]/12 dark:bg-[#60A5FA]/14 text-[#2563EB] dark:text-[#60A5FA]'
+                  : 'border-[#DC2626]/30 dark:border-[#F87171]/35 bg-[#DC2626]/12 dark:bg-[#F87171]/14 text-[#DC2626] dark:text-[#F87171]'
               }`}
             >
               {feedback.status === 'correct' ? (
@@ -309,17 +309,17 @@ export default function HeatEquilibriumPractical() {
         </div>
 
         <div className="fizlab-neo-well !p-3">
-          <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-slate-900 dark:text-white">
+          <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-[var(--gd-ink)]">
             <span>O‘lchov natijasi</span>
             {mixed && (
-              <span className="font-mono-tabular text-[11px] font-medium text-sky-700 dark:text-sky-300">
+              <span className="font-mono-tabular text-[11px] font-medium text-[#2563EB] dark:text-[#60A5FA]">
                 Jami massa: {result.totalMassG} g
               </span>
             )}
           </div>
 
           {!mixed ? (
-            <div className="flex h-[132px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300/70 px-4 text-center text-[11px] text-slate-500 dark:border-white/15 dark:text-slate-400">
+            <div className="flex h-[132px] flex-col items-center justify-center rounded-xl border border-dashed border-[var(--gd-rim)] px-4 text-center text-[11px] text-[var(--gd-muted)]">
               <Thermometer size={22} className="mb-1.5 opacity-60" aria-hidden="true" />
               <span>
                 Suvlarni aralashtirgandan so‘ng termometr ko‘rsatkichi shu yerda
@@ -328,42 +328,42 @@ export default function HeatEquilibriumPractical() {
             </div>
           ) : (
             <div className="flex items-center gap-4">
-              <div className="relative h-32 w-6 shrink-0 overflow-hidden rounded-full bg-slate-200 ring-1 ring-inset ring-slate-900/10 dark:bg-slate-800 dark:ring-white/10">
+              <div className="relative h-32 w-6 shrink-0 overflow-hidden rounded-full bg-[var(--gd-card)] ring-1 ring-inset ring-[var(--gd-rim)]">
                 <div
-                  className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-sky-500 via-amber-400 to-rose-500 transition-all duration-700"
+                  className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#2563EB] via-[#FBBF24] to-[#DC2626] transition-all duration-700"
                   style={{ height: `${thermometerPercent}%` }}
                 />
               </div>
               <div className="min-w-0 flex-1 space-y-2">
                 <div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                  <div className="text-[10px] text-[var(--gd-muted)]">
                     Muvozanat temperaturasi
                   </div>
-                  <div className="font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
+                  <div className="font-mono-tabular text-2xl font-bold text-[var(--gd-ink)]">
                     {formatFixed(result.equilibriumTempC, 1)}°C
                   </div>
                 </div>
                 <div className="space-y-1.5">
                   <div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-400">
+                    <div className="flex items-center justify-between text-[10px] text-[var(--gd-muted)]">
                       <span>Issiq suv bergan (Q₁)</span>
-                      <span className="font-mono-tabular font-semibold text-orange-700 dark:text-orange-300">
+                      <span className="font-mono-tabular font-semibold text-[#DC2626] dark:text-[#F87171]">
                         {formatKilojoules(result.heatGivenJ)}
                       </span>
                     </div>
-                    <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
-                      <div className="h-full w-full rounded-full bg-orange-500/80" />
+                    <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-[var(--gd-line)]">
+                      <div className="h-full w-full rounded-full bg-[#DC2626] dark:bg-[#F87171]" />
                     </div>
                   </div>
                   <div>
-                    <div className="flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-400">
+                    <div className="flex items-center justify-between text-[10px] text-[var(--gd-muted)]">
                       <span>Sovuq suv olgan (Q₂)</span>
-                      <span className="font-mono-tabular font-semibold text-sky-700 dark:text-sky-300">
+                      <span className="font-mono-tabular font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                         {formatKilojoules(result.heatTakenJ)}
                       </span>
                     </div>
-                    <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-slate-200/70 dark:bg-slate-800">
-                      <div className="h-full w-full rounded-full bg-sky-500/80" />
+                    <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-[var(--gd-line)]">
+                      <div className="h-full w-full rounded-full bg-[#2563EB] dark:bg-[#60A5FA]" />
                     </div>
                   </div>
                 </div>
@@ -375,32 +375,32 @@ export default function HeatEquilibriumPractical() {
 
       {mixed && (
         <div className="fizlab-neo-well !p-3">
-          <div className="mb-2 text-xs font-semibold text-slate-900 dark:text-white">
+          <div className="mb-2 text-xs font-semibold text-[var(--gd-ink)]">
             Yechim bosqichlari
           </div>
-          <div className="space-y-1.5 font-mono-tabular text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
+          <div className="space-y-1.5 font-mono-tabular text-[11px] leading-relaxed text-[var(--gd-muted)]">
             <div>
               t = (m₁t₁ + m₂t₂) / (m₁ + m₂) = ({hotMass}·{hotTemp} + {coldMass}·
               {coldTemp}) / {result.totalMassG} ={' '}
-              <span className="font-semibold text-sky-700 dark:text-sky-300">
+              <span className="font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                 {formatFixed(result.equilibriumTempC, 1)}°C
               </span>
             </div>
             <div>
               Q₁ = c·m₁·(t₁ − t) = {WATER_SPECIFIC_HEAT}·{formatFixed(hotMass / 1000, 2)}·
               {formatFixed(result.hotDeltaC, 1)} ={' '}
-              <span className="font-semibold text-orange-700 dark:text-orange-300">
+              <span className="font-semibold text-[#DC2626] dark:text-[#F87171]">
                 {formatKilojoules(result.heatGivenJ)}
               </span>
             </div>
             <div>
               Q₂ = c·m₂·(t − t₂) = {WATER_SPECIFIC_HEAT}·{formatFixed(coldMass / 1000, 2)}·
               {formatFixed(result.coldDeltaC, 1)} ={' '}
-              <span className="font-semibold text-sky-700 dark:text-sky-300">
+              <span className="font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                 {formatKilojoules(result.heatTakenJ)}
               </span>
             </div>
-            <div className="pt-1 text-emerald-800 dark:text-emerald-300">
+            <div className="pt-1 text-[#2563EB] dark:text-[#60A5FA] font-semibold">
               Q₁ = Q₂ — issiqlik balansi bajarildi.
             </div>
           </div>

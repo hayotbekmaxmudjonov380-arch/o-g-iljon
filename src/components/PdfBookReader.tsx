@@ -16,6 +16,7 @@ import {
   type RenderTask,
 } from 'pdfjs-dist';
 import type { LibraryTextbook } from '../data/libraryBooksData';
+import LiquidGlassSelect from './LiquidGlassSelect';
 import {
   clampBookPage,
   clampReaderZoom,
@@ -286,7 +287,7 @@ export default function PdfBookReader({
               <h2 className="fizlab-neo-heading text-base sm:text-lg leading-snug">
                 {book.title}
               </h2>
-              <div className="text-xs text-slate-600 dark:text-slate-300 truncate">
+              <div className="text-xs text-[var(--gd-muted)] truncate">
                 {book.authors}
                 {book.year ? ` · ${book.year}` : ''}
                 {book.fileSizeLabel ? ` · ${book.fileSizeLabel}` : ''}
@@ -331,7 +332,7 @@ export default function PdfBookReader({
         {/* Reader Toolbar & Canvas Well */}
         <div className="fizlab-neo-well !p-3 sm:!p-4 space-y-3">
           {/* Control Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-slate-900/10 dark:border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-[var(--gd-line)]">
             {/* Chapter Jump */}
             {book.chapters.length > 0 && (
               <div className="w-full sm:w-auto sm:max-w-[300px] min-w-0">
@@ -341,19 +342,17 @@ export default function PdfBookReader({
                 >
                   Bob tanlash
                 </label>
-                <select
+                <LiquidGlassSelect<number>
                   id="library-chapter-select"
                   value={activeChapter?.pdfPage ?? 1}
-                  onChange={(e) => goToPage(Number(e.target.value))}
-                  className="fizlab-lib-select w-full min-w-0"
-                  aria-label="Boblar bo‘yicha o‘tish"
-                >
-                  {book.chapters.map((ch) => (
-                    <option key={ch.id} value={ch.pdfPage}>
-                      {ch.title} ({ch.pdfPage}-sahifa)
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => goToPage(val)}
+                  className="w-full min-w-0"
+                  ariaLabel="Boblar bo‘yicha o‘tish"
+                  options={book.chapters.map((ch) => ({
+                    value: ch.pdfPage,
+                    label: `${ch.title} (${ch.pdfPage}-sahifa)`,
+                  }))}
+                />
               </div>
             )}
 
@@ -390,7 +389,7 @@ export default function PdfBookReader({
                   aria-label="Sahifa raqami"
                   className="fizlab-lib-input font-mono-tabular"
                 />
-                <span className="text-xs font-mono-tabular text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                <span className="text-xs font-mono-tabular text-[var(--gd-muted)] whitespace-nowrap">
                   / {numPages}
                 </span>
               </form>
@@ -444,7 +443,7 @@ export default function PdfBookReader({
           </div>
 
           {/* Reading progress metadata line (unboxed) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--gd-muted)]">
             <span className="truncate">
               {activeChapter ? activeChapter.title : book.title}
             </span>
@@ -457,16 +456,16 @@ export default function PdfBookReader({
           <div
             ref={stageRef}
             data-testid="pdf-reader-stage"
-            className="relative w-full min-h-[420px] max-h-[64vh] overflow-auto rounded-2xl border border-slate-900/10 dark:border-white/12 bg-slate-100/90 dark:bg-slate-950/70 p-3 flex justify-center items-start"
+            className="relative w-full min-h-[420px] max-h-[64vh] overflow-auto rounded-2xl border border-[var(--gd-line)] bg-slate-200/80 dark:bg-slate-900/85 p-3 flex justify-center items-start"
           >
             {loadError ? (
               <div className="my-auto max-w-md text-center space-y-3 p-6">
                 <BookOpen
                   size={28}
-                  className="mx-auto text-sky-600 dark:text-sky-400"
+                  className="mx-auto text-[#2563EB] dark:text-[#60A5FA]"
                   aria-hidden="true"
                 />
-                <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                <p className="text-sm text-[var(--gd-ink)] leading-relaxed">
                   {loadError}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
@@ -495,7 +494,7 @@ export default function PdfBookReader({
                 {(docLoading || pageRendering) && (
                   <div
                     role="status"
-                    className="mb-2 text-center text-xs text-slate-600 dark:text-slate-300 font-mono-tabular"
+                    className="mb-2 text-center text-xs text-[var(--gd-muted)] font-mono-tabular"
                   >
                     {docLoading
                       ? 'Darslik yuklanmoqda...'
@@ -506,7 +505,7 @@ export default function PdfBookReader({
                   ref={canvasRef}
                   data-testid="pdf-page-canvas"
                   aria-label={`${book.title}, ${currentPage}-sahifa`}
-                  className="block rounded-lg shadow-sm border border-slate-900/10 dark:border-white/10 bg-white"
+                  className="block rounded-lg shadow-sm border border-[var(--gd-line)] bg-white"
                 />
               </div>
             )}

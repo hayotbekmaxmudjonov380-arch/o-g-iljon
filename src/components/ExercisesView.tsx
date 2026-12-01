@@ -84,18 +84,18 @@ export default function ExercisesView({
       <div className="max-w-5xl mx-auto space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="text-xs font-medium text-sky-700 dark:text-sky-300 mb-1.5">
+            <div className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] mb-1.5">
               Amaliy mashqlar · Bilimni tekshirish
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white tracking-tight">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--gd-ink)] tracking-tight">
               Molekulyar fizika masalalari
             </h1>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="text-sm font-mono-tabular text-slate-700 dark:text-slate-300">
+            <div className="text-sm font-mono-tabular text-[var(--gd-muted)]">
               Bajarilgan:{' '}
-              <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+              <span className="text-[#2563EB] dark:text-[#60A5FA] font-semibold">
                 {solvedIds.length} / {PHYSICS_EXERCISES.length}
               </span>
             </div>
@@ -106,7 +106,7 @@ export default function ExercisesView({
                   onResetProgress();
                   setFeedback({});
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900/[0.06] hover:bg-slate-900/[0.12] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-900/10 dark:border-white/10 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] border border-[var(--gd-line)] text-xs text-[var(--gd-ink)] cursor-pointer transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Tozalash</span>
@@ -116,7 +116,7 @@ export default function ExercisesView({
         </header>
 
         {/* Difficulty Segmented Filter */}
-        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-2xl glass-panel-subtle">
+        <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-full glass-panel-subtle">
           {(['Barchasi', 'Oson', "O'rta", 'Murakkab'] as DiffFilter[]).map((d) => {
             const active = diffFilter === d;
             return (
@@ -124,10 +124,10 @@ export default function ExercisesView({
                 key={d}
                 type="button"
                 onClick={() => setDiffFilter(d)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950'
-                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06]'
+                    ? 'bg-[var(--gd-primary)] text-[var(--gd-primary-ink)]'
+                    : 'text-[var(--gd-muted)] hover:text-[var(--gd-ink)] hover:bg-[var(--gd-inner)]'
                 }`}
               >
                 {d}
@@ -150,8 +150,8 @@ export default function ExercisesView({
                 className="glass-panel rounded-3xl p-6 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
-                    <span className="font-mono-tabular text-sky-700 dark:text-sky-300 font-semibold">
+                  <div className="flex items-center gap-2 text-[var(--gd-muted)]">
+                    <span className="font-mono-tabular text-[#2563EB] dark:text-[#60A5FA] font-semibold">
                       {String(ex.number).padStart(2, '0')}-masala
                     </span>
                     <span aria-hidden="true">·</span>
@@ -160,10 +160,10 @@ export default function ExercisesView({
                     <span
                       className={
                         ex.difficulty === 'Oson'
-                          ? 'text-emerald-700 dark:text-emerald-300 font-medium'
+                          ? 'text-[#2563EB] dark:text-[#60A5FA] font-medium'
                           : ex.difficulty === "O'rta"
-                          ? 'text-amber-700 dark:text-amber-300 font-medium'
-                          : 'text-rose-700 dark:text-rose-300 font-medium'
+                          ? 'text-[#B45309] dark:text-[#FBBF24] font-medium'
+                          : 'text-[#DC2626] dark:text-[#F87171] font-medium'
                       }
                     >
                       {ex.difficulty}
@@ -171,7 +171,7 @@ export default function ExercisesView({
                   </div>
 
                   {isSolved && (
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                       <CheckCircle2 className="w-4 h-4" />
                       <span>Yechilgan</span>
                     </span>
@@ -179,14 +179,14 @@ export default function ExercisesView({
                 </div>
 
                 <div>
-                  <h2 className="font-display text-lg font-bold text-slate-950 dark:text-white mb-2">
+                  <h2 className="font-display text-lg font-bold text-[var(--gd-ink)] mb-2">
                     {ex.title}
                   </h2>
-                  <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed mb-3">
+                  <p className="text-sm text-[var(--gd-muted)] leading-relaxed mb-3">
                     {ex.statement}
                   </p>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono-tabular text-sky-800 dark:text-sky-200/90 bg-slate-900/[0.04] dark:bg-white/[0.04] border border-slate-900/10 dark:border-white/10 rounded-xl px-3.5 py-2.5">
-                    <span className="text-slate-600 dark:text-slate-400 font-sans">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono-tabular text-[#2563EB] dark:text-[#60A5FA] bg-[var(--gd-inner)] border border-[var(--gd-line)] rounded-xl px-3.5 py-2.5">
+                    <span className="text-[var(--gd-muted)] font-sans">
                       Berilgan:
                     </span>
                     {ex.given.map((g, i) => (
@@ -198,14 +198,14 @@ export default function ExercisesView({
                   </div>
                 </div>
 
-                <div className="text-sm font-semibold text-slate-950 dark:text-white">
+                <div className="text-sm font-semibold text-[var(--gd-ink)]">
                   {ex.question}
                 </div>
 
                 {/* Answer Input + Check Row */}
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                   <div className="flex items-center gap-2 flex-1 max-w-sm">
-                    <span className="font-mono-tabular text-sm text-slate-700 dark:text-slate-300 shrink-0">
+                    <span className="font-mono-tabular text-sm text-[var(--gd-muted)] shrink-0">
                       {ex.targetSymbol} =
                     </span>
                     <input
@@ -219,9 +219,10 @@ export default function ExercisesView({
                         if (e.key === 'Enter') handleCheck(ex.id);
                       }}
                       placeholder="Javobni kiriting"
-                      className="w-full rounded-xl bg-white/90 dark:bg-[#070c18]/90 border border-slate-900/15 dark:border-white/15 px-3.5 py-2.5 text-sm font-mono-tabular text-slate-950 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400"
+                      aria-label={`${ex.title} uchun javob (${ex.targetUnit})`}
+                      className="w-full rounded-xl bg-[var(--gd-inner)] border border-[var(--gd-rim)] px-3.5 py-2.5 text-sm font-mono-tabular text-[var(--gd-ink)] placeholder:text-[var(--gd-muted)] focus:outline-none focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                     />
-                    <span className="font-mono-tabular text-sm text-slate-600 dark:text-slate-400 shrink-0">
+                    <span className="font-mono-tabular text-sm text-[var(--gd-muted)] shrink-0">
                       {ex.targetUnit}
                     </span>
                   </div>
@@ -230,7 +231,7 @@ export default function ExercisesView({
                     <button
                       type="button"
                       onClick={() => handleCheck(ex.id)}
-                      className="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
+                      className="px-4 py-2.5 rounded-full bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-white font-semibold text-sm shadow-sm hover:brightness-110 transition cursor-pointer whitespace-nowrap"
                     >
                       Tekshirish
                     </button>
@@ -240,9 +241,9 @@ export default function ExercisesView({
                       onClick={() =>
                         setOpenHints((prev) => ({ ...prev, [ex.id]: !prev[ex.id] }))
                       }
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900/[0.05] hover:bg-slate-900/[0.1] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-900/10 dark:border-white/10 text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] border border-[var(--gd-line)] text-xs font-medium text-[var(--gd-ink)] cursor-pointer whitespace-nowrap transition-colors"
                     >
-                      <HelpCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-300" />
+                      <HelpCircle className="w-3.5 h-3.5 text-[#B45309] dark:text-[#FBBF24]" />
                       <span>Maslahat</span>
                     </button>
 
@@ -254,7 +255,7 @@ export default function ExercisesView({
                           [ex.id]: !prev[ex.id],
                         }))
                       }
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900/[0.05] hover:bg-slate-900/[0.1] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-900/10 dark:border-white/10 text-xs font-medium text-slate-800 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] border border-[var(--gd-line)] text-xs font-medium text-[var(--gd-ink)] cursor-pointer whitespace-nowrap transition-colors"
                     >
                       <span>Yechim</span>
                       {showSolution ? (
@@ -271,8 +272,8 @@ export default function ExercisesView({
                   <div
                     className={`flex items-center gap-2 text-xs font-medium rounded-xl px-3.5 py-2.5 border ${
                       fb.status === 'correct'
-                        ? 'bg-emerald-500/15 border-emerald-600/30 dark:border-emerald-400/35 text-emerald-800 dark:text-emerald-300'
-                        : 'bg-rose-500/15 border-rose-600/30 dark:border-rose-400/35 text-rose-800 dark:text-rose-300'
+                        ? 'bg-[#2563EB]/12 dark:bg-[#60A5FA]/14 border-[#2563EB]/30 dark:border-[#60A5FA]/35 text-[#2563EB] dark:text-[#60A5FA]'
+                        : 'bg-[#DC2626]/12 dark:bg-[#F87171]/14 border-[#DC2626]/30 dark:border-[#F87171]/35 text-[#DC2626] dark:text-[#F87171]'
                     }`}
                   >
                     {fb.status === 'correct' ? (
@@ -285,8 +286,8 @@ export default function ExercisesView({
                 )}
 
                 {showHint && (
-                  <div className="rounded-2xl bg-amber-500/10 border border-amber-600/25 dark:border-amber-400/25 px-4 py-3 text-xs text-amber-950 dark:text-amber-100">
-                    <span className="font-semibold text-amber-800 dark:text-amber-300">
+                  <div className="rounded-2xl bg-[#B45309]/10 dark:bg-[#FBBF24]/12 border border-[#B45309]/25 dark:border-[#FBBF24]/30 px-4 py-3 text-xs text-[var(--gd-ink)]">
+                    <span className="font-semibold text-[#B45309] dark:text-[#FBBF24]">
                       Maslahat:{' '}
                     </span>
                     {ex.hint}
@@ -294,14 +295,14 @@ export default function ExercisesView({
                 )}
 
                 {showSolution && (
-                  <div className="rounded-2xl bg-white/75 dark:bg-[#070c18]/80 border border-slate-900/10 dark:border-white/10 p-4 space-y-1.5">
-                    <div className="text-xs font-semibold text-sky-700 dark:text-sky-300 mb-1">
+                  <div className="rounded-2xl bg-[var(--gd-inner)] border border-[var(--gd-line)] p-4 space-y-1.5">
+                    <div className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA] mb-1">
                       Yechish bosqichlari:
                     </div>
                     {ex.solutionSteps.map((step, i) => (
                       <div
                         key={step}
-                        className="text-xs font-mono-tabular text-slate-800 dark:text-slate-200 leading-relaxed"
+                        className="text-xs font-mono-tabular text-[var(--gd-ink)] leading-relaxed"
                       >
                         {i + 1}. {step}
                       </div>

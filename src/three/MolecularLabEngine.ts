@@ -556,38 +556,31 @@ export class MolecularLabEngine {
 
   public setTheme(theme: FizLabTheme) {
     this.theme = theme;
-    const isLight = theme === 'light';
-    const bgHex = isLight ? 0xe9f1fa : 0x060a14;
+    const bgHex = 0x060a14;
 
     (this.scene.background as THREE.Color).setHex(bgHex);
     if (this.scene.fog instanceof THREE.FogExp2) {
       this.scene.fog.color.setHex(bgHex);
-      this.scene.fog.density = isLight ? 0.018 : 0.028;
+      this.scene.fog.density = 0.026;
     }
 
-    this.hemiLight.color.setHex(isLight ? 0xffffff : 0xbae6fd);
-    this.hemiLight.groundColor.setHex(isLight ? 0xcbd5e1 : 0x0f172a);
-    this.hemiLight.intensity = isLight ? 1.15 : 0.78;
+    this.hemiLight.color.setHex(0xdbeafe);
+    this.hemiLight.groundColor.setHex(0x0f172a);
+    this.hemiLight.intensity = 0.88;
 
-    this.benchMat.color.setHex(isLight ? 0xd4e0ed : 0x0d1424);
-    this.benchMat.roughness = isLight ? 0.62 : 0.78;
-    this.benchRingMat.color.setHex(isLight ? 0x0284c7 : 0x38bdf8);
-    this.benchRingMat.opacity = isLight ? 0.38 : 0.25;
+    this.benchMat.color.setHex(0x0d1424);
+    this.benchMat.roughness = 0.76;
+    this.benchRingMat.color.setHex(0x38bdf8);
+    this.benchRingMat.opacity = 0.3;
 
-    this.darkAnodizedMat.color.setHex(isLight ? 0x334155 : 0x1e293b);
-    this.glassMat.color.setHex(isLight ? 0x93c5fd : 0xdbeafe);
-    this.glassMat.opacity = this.isSoftwareGl
-      ? isLight
-        ? 0.22
-        : 0.2
-      : isLight
-      ? 0.26
-      : 0.32;
+    this.darkAnodizedMat.color.setHex(0x1e293b);
+    this.glassMat.color.setHex(0xdbeafe);
+    this.glassMat.opacity = this.isSoftwareGl ? 0.22 : 0.32;
 
-    this.brownianTrailMat.color.setHex(isLight ? 0xd97706 : 0xfbbf24);
-    this.latticeMat.color.setHex(isLight ? 0x0284c7 : 0x7dd3fc);
-    this.latticeMat.opacity = isLight ? 0.6 : 0.45;
-    this.renderer.toneMappingExposure = isLight ? 1.04 : 1.12;
+    this.brownianTrailMat.color.setHex(0xfbbf24);
+    this.latticeMat.color.setHex(0x60a5fa);
+    this.latticeMat.opacity = 0.52;
+    this.renderer.toneMappingExposure = 1.14;
   }
 
   public updateParams(next: Partial<LabSimulationParams>) {

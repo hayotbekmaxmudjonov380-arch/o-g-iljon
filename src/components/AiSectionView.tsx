@@ -1,1291 +1,1036 @@
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
-  type CSSProperties,
-  type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react';
-import { ArrowLeft, Loader2, Paperclip, Trash2, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUp,
+  Atom,
+  BookOpenCheck,
+  Check,
+  Copy,
+  FileText,
+  FlaskConical,
+  Gauge,
+  Mic,
+  MicOff,
+  Paperclip,
+  RotateCcw,
+  Sparkles,
+  Square,
+  Thermometer,
+  X,
+  Zap,
+} from 'lucide-react';
+import { FizLabTheme } from '../types/fizlab';
+import ThemeToggle from './ThemeToggle';
 
 interface AiSectionViewProps {
   onBack: () => void;
+  theme?: FizLabTheme;
+  onToggleTheme?: () => void;
+  onGoHome?: () => void;
 }
 
-interface ChatTurn {
+type ThinkingMode = 'quick' | 'deep';
+
+interface AttachmentState {
+  name: string;
+  mimeType: string;
+  data: string;
+  previewUrl?: string;
+}
+
+interface ChatMessage {
   id: string;
   role: 'user' | 'model';
   text: string;
   attachmentName?: string;
+  previewUrl?: string;
+  isStreaming?: boolean;
+  mode?: ThinkingMode;
 }
 
-interface SpeechRecognitionAlternativeLike {
+interface PromptPreset {
+  id: string;
+  category: string;
+  title: string;
+  prompt: string;
+  icon: typeof Atom;
+}
+
+interface BrowserSpeechRecognitionAlternative {
   transcript: string;
 }
 
-interface SpeechRecognitionResultLike {
-  0: SpeechRecognitionAlternativeLike;
+interface BrowserSpeechRecognitionResult {
+  0: BrowserSpeechRecognitionAlternative;
 }
 
-interface SpeechRecognitionEventLike {
-  results: ArrayLike<SpeechRecognitionResultLike>;
+interface BrowserSpeechRecognitionEvent {
+  results: ArrayLike<BrowserSpeechRecognitionResult>;
 }
 
-interface SpeechRecognitionInstance {
+interface BrowserSpeechRecognition {
   lang: string;
   interimResults: boolean;
   maxAlternatives: number;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onresult: ((event: BrowserSpeechRecognitionEvent) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
 }
 
-type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
+type BrowserSpeechRecognitionCtor = new () => BrowserSpeechRecognition;
 
-const VIDEO_POSTER =
-  'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260831_223518_f11bfa03-4e65-47e1-a4a7-30e42a7a8c2f.png&w=1920&q=85';
-const VIDEO_SRC =
-  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260831_232706_43757be4-2250-4f09-8cd7-23aebbf147ad.mp4';
+declare global {
+  interface Window {
+    SpeechRecognition?: BrowserSpeechRecognitionCtor;
+    webkitSpeechRecognition?: BrowserSpeechRecognitionCtor;
+  }
+}
 
-const QUICK_NAV_PROMPTS: Record<string, string> = {
-  Yordam:
-    'FizLab AI qanday ishlaydi va molekulyar fizika masalalarini yechishda qanday yordam beradi?',
-  Formulalar:
-    'Molekulyar-kinetik nazariya va ideal gaz qonunlarining eng muhim formulalarini SI birliklari bilan yozib ber.',
-  Mavzular:
-    'Boyl-Mariott, Sharl va Gey-Lyussak qonunlarini qisqa va tushunarli qilib taqqoslab ber.',
-};
+const PROMPT_PRESETS: PromptPreset[] = [
+  {
+    id: 'oil-film',
+    category: '9-sinf Amaliyot',
+    title: 'Suv yuzasidagi moy plyonkasi',
+    prompt:
+      'Suv yuzasiga hajmi 0,004 mm³ bo‘lgan moy tomchisi tomizilib, diametri 20 sm li doira hosil qildi. Molekula diametrini SI birliklarida hisoblab bering.',
+    icon: FlaskConical,
+  },
+  {
+    id: 'ideal-gas',
+    category: 'MKN · Ideal gaz',
+    title: 'Klapeyron–Mendeleyev masalasi',
+    prompt:
+      'Hajmi 40 L bo‘lgan ballonda 27 °C haroratda 2 mol kislorod gazi bor. Gaz bosimini toping va har bir bosqichni tushuntiring.',
+    icon: Gauge,
+  },
+  {
+    id: 'mkn-basic',
+    category: 'Nazariya & Formulalar',
+    title: 'MKN asosiy tenglamasi',
+    prompt:
+      'Molekulyar-kinetik nazariyaning asosiy tenglamasi p = (1/3)·m₀·n·v² va p = n·k·T orasidagi bog‘lanishni sodda misollar bilan tushuntirib bering.',
+    icon: Atom,
+  },
+  {
+    id: 'thermo-fik',
+    category: 'Termodinamika',
+    title: 'Issiqlik dvigateli FIKi',
+    prompt:
+      'Isitkich harorati 527 °C, sovitkich harorati 27 °C bo‘lgan ideal issiqlik mashinasining maksimal foydali ish koeffitsientini toping.',
+    icon: Thermometer,
+  },
+];
 
-export default function AiSectionView({ onBack }: AiSectionViewProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [prompt, setPrompt] = useState('');
-  const [messages, setMessages] = useState<ChatTurn[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
-  const [attachment, setAttachment] = useState<{
-    name: string;
-    mimeType: string;
-    data: string;
-  } | null>(null);
+const MAX_FILE_BYTES = 3.5 * 1024 * 1024;
 
-  const toggleRef = useRef<HTMLButtonElement | null>(null);
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const base64 = result.includes(',') ? result.split(',')[1] : result;
+      if (!base64) {
+        reject(new Error('Faylni o‘qib bo‘lmadi.'));
+        return;
+      }
+      resolve(base64);
+    };
+    reader.onerror = () => reject(new Error('Fayl yuklashda xatolik yuz berdi.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderInlineFormatted(text: string): ReactNode[] {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return tokens.map((token, idx) => {
+    if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+      return (
+        <strong
+          key={idx}
+          className="font-semibold text-[var(--gd-ink)]"
+        >
+          {token.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (token.startsWith('`') && token.endsWith('`') && token.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="font-mono-tabular rounded-md border border-[#2563EB]/25 bg-[#2563EB]/10 px-1.5 py-0.5 text-[0.9em] text-[#2563EB] dark:border-[#60A5FA]/30 dark:bg-[#60A5FA]/14 dark:text-[#60A5FA]"
+        >
+          {token.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={idx}>{token}</span>;
+  });
+}
+
+function FormattedPhysicsText({ text }: { text: string }) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const blocks: ReactNode[] = [];
+  let listItems: { ordered: boolean; content: string }[] = [];
+
+  const flushList = (keyBase: string) => {
+    if (listItems.length === 0) return;
+    const isOrdered = listItems[0].ordered;
+    const ListTag = isOrdered ? 'ol' : 'ul';
+    blocks.push(
+      <ListTag
+        key={keyBase}
+        className={`my-2 space-y-1.5 pl-5 ${
+          isOrdered ? 'list-decimal' : 'list-disc'
+        } text-[var(--gd-ink)]/90`}
+      >
+        {listItems.map((item, idx) => (
+          <li key={idx} className="leading-relaxed">
+            {renderInlineFormatted(item.content)}
+          </li>
+        ))}
+      </ListTag>
+    );
+    listItems = [];
+  };
+
+  lines.forEach((rawLine, index) => {
+    const trimmed = rawLine.trim();
+
+    if (!trimmed) {
+      flushList(`list-${index}`);
+      return;
+    }
+
+    const headingMatch = trimmed.match(/^(#{1,3})\s+(.+)$/);
+    if (headingMatch) {
+      flushList(`list-${index}`);
+      blocks.push(
+        <h4
+          key={`h-${index}`}
+          className="font-display mt-3 mb-1.5 text-[15px] font-semibold tracking-tight text-[#2563EB] dark:text-[#60A5FA] first:mt-0"
+        >
+          {renderInlineFormatted(headingMatch[2])}
+        </h4>
+      );
+      return;
+    }
+
+    const bulletMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+    if (bulletMatch) {
+      if (listItems.length > 0 && listItems[0].ordered) {
+        flushList(`list-${index}`);
+      }
+      listItems.push({ ordered: false, content: bulletMatch[1] });
+      return;
+    }
+
+    const orderedMatch = trimmed.match(/^\d+[.)]\s+(.+)$/);
+    if (orderedMatch) {
+      if (listItems.length > 0 && !listItems[0].ordered) {
+        flushList(`list-${index}`);
+      }
+      listItems.push({ ordered: true, content: orderedMatch[1] });
+      return;
+    }
+
+    flushList(`list-${index}`);
+    blocks.push(
+      <p
+        key={`p-${index}`}
+        className="my-1.5 leading-relaxed text-[var(--gd-ink)]/90 first:mt-0 last:mb-0"
+      >
+        {renderInlineFormatted(trimmed)}
+      </p>
+    );
+  });
+
+  flushList('list-end');
+
+  return <div className="space-y-1 text-[14px] sm:text-[14.5px]">{blocks}</div>;
+}
+
+export default function AiSectionView({
+  onBack,
+  theme = 'light',
+  onToggleTheme,
+  onGoHome,
+}: AiSectionViewProps) {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [inputValue, setInputValue] = useState('');
+  const [thinkingMode, setThinkingMode] = useState<ThinkingMode>('quick');
+  const [attachment, setAttachment] = useState<AttachmentState | null>(null);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+
+  const speechSupported = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(window.SpeechRecognition || window.webkitSpeechRecognition),
+    []
+  );
 
   useEffect(() => {
-    document.body.classList.toggle('jm-menu-open', menuOpen);
-    return () => {
-      document.body.classList.remove('jm-menu-open');
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth > 900 && menuOpen) {
-        setMenuOpen(false);
-      }
-    };
-    const onKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape' && menuOpen) {
-        setMenuOpen(false);
-        toggleRef.current?.focus();
-      }
-    };
-    window.addEventListener('resize', onResize);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [menuOpen]);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, loading]);
+    scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, isStreaming]);
 
   useEffect(() => {
     return () => {
+      abortControllerRef.current?.abort();
       recognitionRef.current?.stop();
     };
   }, []);
 
-  const submitQuery = async (overrideText?: string) => {
-    const textToSend = (overrideText ?? prompt).trim();
-    if ((!textToSend && !attachment) || loading) return;
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 150)}px`;
+  }, [inputValue]);
 
-    const userTurn: ChatTurn = {
-      id: `${Date.now()}-u`,
-      role: 'user',
-      text:
-        textToSend ||
-        `Biriktirilgan fayl tahlili: ${attachment?.name ?? 'rasm'}`,
-      attachmentName: attachment?.name,
-    };
+  const handleCopy = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      window.setTimeout(() => {
+        setCopiedId((prev) => (prev === id ? null : prev));
+      }, 1800);
+    } catch {
+      setErrorMessage('Matnni nusxalashda brauzer ruxsati cheklandi.');
+    }
+  };
 
-    const currentAttachment = attachment;
-    const historyPayload = messages.map((m) => ({
-      role: m.role,
-      text: m.text,
-    }));
+  const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
 
-    setMessages((prev) => [...prev, userTurn]);
-    if (!overrideText) setPrompt('');
-    setAttachment(null);
-    setErrorMsg(null);
-    setLoading(true);
+    if (file.size > MAX_FILE_BYTES) {
+      setErrorMessage(
+        'Fayl hajmi 3,5 MB dan oshmasligi kerak. Kichikroq fayl tanlang.'
+      );
+      return;
+    }
 
     try {
-      const res = await fetch('/api/ai/ask', {
+      const data = await readFileAsBase64(file);
+      const mimeType = file.type || 'application/octet-stream';
+      const previewUrl = mimeType.startsWith('image/')
+        ? `data:${mimeType};base64,${data}`
+        : undefined;
+      setAttachment({ name: file.name, mimeType, data, previewUrl });
+      setErrorMessage(null);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Faylni yuklab bo‘lmadi.'
+      );
+    }
+  };
+
+  const handleToggleVoice = () => {
+    if (!speechSupported) {
+      setErrorMessage(
+        'Ovozli kiritish ushbu brauzerda qo‘llab-quvvatlanmaydi.'
+      );
+      return;
+    }
+
+    if (isListening && recognitionRef.current) {
+      recognitionRef.current.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const SpeechCtor =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechCtor) return;
+
+    try {
+      const recognition = new SpeechCtor();
+      recognition.lang = 'uz-UZ';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim() ?? '';
+        if (transcript) {
+          setInputValue((prev) =>
+            prev.trim() ? `${prev.trim()} ${transcript}` : transcript
+          );
+        }
+      };
+      recognition.onerror = () => {
+        setIsListening(false);
+      };
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+      recognitionRef.current = recognition;
+      setErrorMessage(null);
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setErrorMessage('Mikrofonni ishga tushirib bo‘lmadi.');
+    }
+  };
+
+  const handleStopStreaming = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setIsStreaming(false);
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.isStreaming ? { ...msg, isStreaming: false } : msg
+      )
+    );
+  };
+
+  const handleClearChat = () => {
+    handleStopStreaming();
+    setMessages([]);
+    setErrorMessage(null);
+  };
+
+  const sendPrompt = async (overridePrompt?: string) => {
+    if (isStreaming) return;
+
+    const rawText = (overridePrompt ?? inputValue).trim();
+    const activeAttachment = overridePrompt ? null : attachment;
+    if (!rawText && !activeAttachment) return;
+
+    setErrorMessage(null);
+    if (!overridePrompt) {
+      setInputValue('');
+      setAttachment(null);
+    }
+
+    const userMsgId = `u-${Date.now()}`;
+    const modelMsgId = `m-${Date.now() + 1}`;
+    const displayText =
+      rawText || `${activeAttachment?.name ?? 'Fayl'} bo‘yicha tahlil`;
+
+    const historyPayload = messages
+      .filter((m) => !m.isStreaming && m.text.trim().length > 0)
+      .slice(-10)
+      .map((m) => ({ role: m.role, text: m.text }));
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: userMsgId,
+        role: 'user',
+        text: displayText,
+        attachmentName: activeAttachment?.name,
+        previewUrl: activeAttachment?.previewUrl,
+        mode: thinkingMode,
+      },
+      {
+        id: modelMsgId,
+        role: 'model',
+        text: '',
+        isStreaming: true,
+        mode: thinkingMode,
+      },
+    ]);
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    setIsStreaming(true);
+
+    try {
+      const response = await fetch('/api/ai/stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
-          prompt: textToSend,
+          prompt: rawText,
+          mode: thinkingMode,
           history: historyPayload,
-          attachment: currentAttachment
+          attachment: activeAttachment
             ? {
-                mimeType: currentAttachment.mimeType,
-                data: currentAttachment.data,
-                name: currentAttachment.name,
+                name: activeAttachment.name,
+                mimeType: activeAttachment.mimeType,
+                data: activeAttachment.data,
               }
             : undefined,
         }),
       });
 
-      const rawText = await res.text();
-      let data: { answer?: string; error?: string } = {};
-      if (rawText) {
-        try {
-          data = JSON.parse(rawText) as { answer?: string; error?: string };
-        } catch {
-          data = {};
-        }
-      }
-      if (!res.ok || !data.answer) {
+      const contentType = response.headers.get('content-type') ?? '';
+      if (!response.ok || !contentType.includes('text/event-stream')) {
+        const errorJson = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
         throw new Error(
-          data.error || 'AI javobini olishda xatolik yuz berdi.'
+          errorJson?.error ||
+            `Server xatoligi (${response.status}). Qayta urinib ko‘ring.`
         );
       }
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-m`,
-          role: 'model',
-          text: data.answer!,
-        },
-      ]);
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error('Oqimli javobni o‘qib bo‘lmadi.');
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let streamError: string | null = null;
+      let accumulated = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const events = buffer.split('\n\n');
+        buffer = events.pop() ?? '';
+
+        for (const evt of events) {
+          const dataLines = evt
+            .split('\n')
+            .filter((line) => line.startsWith('data:'))
+            .map((line) => line.slice(5).trim());
+          if (dataLines.length === 0) continue;
+
+          const payload = JSON.parse(dataLines.join('')) as {
+            chunk?: string;
+            error?: string;
+            done?: boolean;
+          };
+
+          if (payload.error) {
+            streamError = payload.error;
+            break;
+          }
+
+          if (payload.chunk) {
+            accumulated += payload.chunk;
+            const snapshot = accumulated;
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === modelMsgId ? { ...m, text: snapshot } : m
+              )
+            );
+          }
+        }
+
+        if (streamError) break;
+      }
+
+      if (streamError) {
+        throw new Error(streamError);
+      }
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === modelMsgId ? { ...m, isStreaming: false } : m
+        )
+      );
     } catch (err: unknown) {
-      setErrorMsg(
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      const message =
         err instanceof Error
           ? err.message
-          : 'Server bilan bog‘lanishda xatolik yuz berdi.'
+          : 'AI bilan bog‘lanishda kutilmagan xatolik yuz berdi.';
+      setErrorMessage(message);
+      setMessages((prev) =>
+        prev.filter((m) => !(m.id === modelMsgId && m.text.trim().length === 0))
+      );
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === modelMsgId ? { ...m, isStreaming: false } : m
+        )
       );
     } finally {
-      setLoading(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      setIsStreaming(false);
     }
-  };
-
-  const handleFormSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    void submitQuery();
   };
 
   const handleTextareaKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      void submitQuery();
+      void sendPrompt();
     }
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (file.size > 3 * 1024 * 1024) {
-      setErrorMsg('Fayl hajmi 3 MB dan oshmasligi kerak.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const base64 = result.includes(',') ? result.split(',')[1] : result;
-      if (base64) {
-        setAttachment({
-          name: file.name,
-          mimeType: file.type || 'image/png',
-          data: base64,
-        });
-        setErrorMsg(null);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleToggleMic = () => {
-    if (listening && recognitionRef.current) {
-      recognitionRef.current.stop();
-      setListening(false);
-      return;
-    }
-
-    const win = window as unknown as {
-      SpeechRecognition?: SpeechRecognitionConstructor;
-      webkitSpeechRecognition?: SpeechRecognitionConstructor;
-    };
-    const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setErrorMsg(
-        'Brauzeringizda ovozli kiritish qo‘llab-quvvatlanmaydi.'
-      );
-      return;
-    }
-
-    const recognition = new SpeechRec();
-    recognition.lang = 'uz-UZ';
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript ?? '';
-      if (transcript) {
-        setPrompt((prev) => (prev ? `${prev} ${transcript}` : transcript));
-      }
-    };
-    recognition.onerror = () => {
-      setListening(false);
-    };
-    recognition.onend = () => {
-      setListening(false);
-    };
-
-    recognitionRef.current = recognition;
-    setErrorMsg(null);
-    setListening(true);
-    recognition.start();
-  };
-
-  const handleQuickNav = (key: string) => {
-    setMenuOpen(false);
-    if (key === 'Tozalash') {
-      setMessages([]);
-      setErrorMsg(null);
-      return;
-    }
-    const q = QUICK_NAV_PROMPTS[key];
-    if (q) {
-      setPrompt(q);
-      void submitQuery(q);
-    }
-  };
-
-  const hasConversation = messages.length > 0 || loading;
+  const hasConversation = messages.length > 0;
 
   return (
-    <div className="jm-root">
-      <style>{jungleMindStyles}</style>
-
-      <section className="jm-hero">
-        {/* Background Video — No Overlay / Scrim */}
-        <div className="jm-hero__bg">
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            poster={VIDEO_POSTER}
-          >
-            <source src={VIDEO_SRC} type="video/mp4" />
-          </video>
-        </div>
-
-        <div className="jm-hero__inner">
-          {/* Header Navigation */}
-          <header className="jm-nav">
-            <a
-              className="jm-brand"
-              href="#ai-home"
-              onClick={(e) => {
-                e.preventDefault();
-                setMessages([]);
-                setErrorMsg(null);
-                setMenuOpen(false);
-              }}
-            >
-              <svg
-                className="jm-rise"
-                style={{ '--i': 0 } as CSSProperties}
-                viewBox="0 0 32 32"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M16 2.5 29.5 16 16 29.5 2.5 16 16 2.5Z"
-                  stroke="#141414"
-                  strokeWidth="1.7"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M16 9.5 22.5 16 16 22.5 9.5 16 16 9.5Z"
-                  fill="#141414"
-                />
-              </svg>
-              <span
-                className="jm-rise"
-                style={{ '--i': 1 } as CSSProperties}
-              >
-                FizLab AI
-              </span>
-            </a>
-
-            <nav
-              className={`jm-nav__nav ${menuOpen ? 'is-open' : ''}`}
-              id="jm-site-menu"
-              aria-label="AI bo‘limi menyusi"
-            >
-              <ul className="jm-nav__links">
-                <li
-                  className="jm-rise"
-                  style={{ '--i': 2 } as CSSProperties}
-                >
-                  <a
-                    href="#yordam"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleQuickNav('Yordam');
-                    }}
-                  >
-                    Yordam
-                  </a>
-                </li>
-                <li
-                  className="jm-rise"
-                  style={{ '--i': 3 } as CSSProperties}
-                >
-                  <a
-                    href="#formulalar"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleQuickNav('Formulalar');
-                    }}
-                  >
-                    Formulalar
-                  </a>
-                </li>
-                <li
-                  className="jm-rise"
-                  style={{ '--i': 4 } as CSSProperties}
-                >
-                  <a
-                    href="#mavzular"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleQuickNav('Mavzular');
-                    }}
-                  >
-                    Mavzular
-                  </a>
-                </li>
-                <li
-                  className="jm-rise"
-                  style={{ '--i': 5 } as CSSProperties}
-                >
-                  <a
-                    href="#tozalash"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleQuickNav('Tozalash');
-                    }}
-                  >
-                    Tozalash
-                  </a>
-                </li>
-              </ul>
-
-              <button
-                type="button"
-                className="jm-btn-dark jm-menu__cta"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onBack();
-                }}
-              >
-                <ArrowLeft size={15} aria-hidden="true" />
-                <span>Bo‘limlarga qaytish</span>
-              </button>
-            </nav>
-
-            <div
-              className="jm-nav__cta jm-rise"
-              style={{ '--i': 6 } as CSSProperties}
-            >
-              <button
-                type="button"
-                className="jm-btn-dark"
-                onClick={onBack}
-              >
-                <ArrowLeft size={15} aria-hidden="true" />
-                <span>Bo‘limlar</span>
-              </button>
-            </div>
-
+    <div
+      data-theme={theme}
+      className="gd-app relative flex h-full w-full flex-col overflow-hidden text-[var(--gd-ink)] transition-colors duration-300"
+    >
+      {/* Top Navigation Bar */}
+      <header className="relative z-20 mx-auto w-full max-w-7xl px-3 pt-3 sm:px-5 sm:pt-4">
+        <div className="glass-panel flex items-center justify-between gap-2 rounded-full px-3.5 py-2 sm:px-5 sm:py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <button
-              ref={toggleRef}
-              className="jm-nav__toggle jm-rise"
-              style={{ '--i': 6 } as CSSProperties}
-              id="jm-menu-toggle"
               type="button"
-              aria-label={menuOpen ? 'Menyuni yopish' : 'Menyuni ochish'}
-              aria-expanded={menuOpen}
-              aria-controls="jm-site-menu"
-              onClick={() => setMenuOpen((o) => !o)}
+              onClick={onGoHome ?? onBack}
+              className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-2 py-1 transition hover:bg-[var(--gd-raised)]"
+              title="Bosh sahifaga qaytish"
+              aria-label="FizLab 3D bosh sahifaga qaytish"
             >
-              <span className="jm-nav__toggle-box" aria-hidden="true">
-                <span className="jm-bar jm-bar--top" />
-                <span className="jm-bar jm-bar--bot" />
-              </span>
+              <img
+                src="/logo.png"
+                alt="FizLab 3D"
+                className="h-7 w-auto object-contain sm:h-8"
+              />
             </button>
-          </header>
 
-          {/* Center Stack */}
-          <div className="jm-stage">
-            {!hasConversation ? (
-              <>
-                <div
-                  className="jm-badge jm-rise"
-                  style={{ '--i': 8 } as CSSProperties}
-                >
-                  <span className="jm-badge__tag">Yangi</span>
-                  <span>FizLab AI 3.0 ishga tushdi</span>
+            <div className="h-5 w-px bg-[var(--gd-line)]" />
+
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-white shadow-[0_6px_16px_-4px_rgba(37,99,235,0.42)]">
+                <Sparkles className="h-4 w-4" />
+              </span>
+              <span className="font-display text-sm font-semibold sm:hidden">
+                AI
+              </span>
+              <div className="hidden min-w-0 sm:block">
+                <div className="flex items-center gap-2">
+                  <h1 className="font-display truncate text-base font-semibold">
+                    FizLab AI
+                  </h1>
+                  <span className="text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                    · Gemini
+                  </span>
                 </div>
-
-                <h1
-                  className="jm-headline jm-rise"
-                  style={{ '--i': 10 } as CSSProperties}
-                >
-                  Fikrlovchi tizim —
-                  <br className="jm-brk" /> eng muhimi uchun yaratilgan.
-                </h1>
-
-                <p
-                  className="jm-sub jm-rise"
-                  style={{ '--i': 12 } as CSSProperties}
-                >
-                  FizLab AI har bir fizik muammoni javob berishdan oldin
-                  chuqur tahlil qiladigan aqlli tizim.
-                  <br className="jm-brk" /> Savolingizni yozing va bir necha
-                  soniyada asosli javobga ega bo‘ling.
+                <p className="truncate text-[11px] text-[var(--gd-muted)]">
+                  Molekulyar fizika va masala yechish ustozi
                 </p>
-              </>
-            ) : (
-              <div
-                className="jm-chat-panel"
-                role="log"
-                aria-label="AI suhbat oynasi"
-              >
-                <div className="jm-chat-header">
-                  <span>FizLab AI muloqoti</span>
-                  <button
-                    type="button"
-                    className="jm-clear-btn"
-                    onClick={() => {
-                      setMessages([]);
-                      setErrorMsg(null);
-                    }}
-                  >
-                    <Trash2 size={13} aria-hidden="true" />
-                    <span>Tozalash</span>
-                  </button>
-                </div>
-
-                <div className="jm-chat-scroll">
-                  {messages.map((msg) => (
-                    <div
-                      key={msg.id}
-                      className={`jm-msg ${
-                        msg.role === 'user' ? 'jm-msg--user' : 'jm-msg--model'
-                      }`}
-                    >
-                      {msg.attachmentName && (
-                        <div className="jm-msg-file">
-                          <Paperclip size={12} aria-hidden="true" />
-                          <span>{msg.attachmentName}</span>
-                        </div>
-                      )}
-                      <div className="jm-msg-text">{msg.text}</div>
-                    </div>
-                  ))}
-                  {loading && (
-                    <div className="jm-msg jm-msg--model jm-msg--loading">
-                      <Loader2
-                        size={16}
-                        className="jm-spin"
-                        aria-hidden="true"
-                      />
-                      <span>FizLab AI tahlil qilmoqda...</span>
-                    </div>
-                  )}
-                  <div ref={messagesEndRef} />
-                </div>
               </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            {hasConversation && (
+              <button
+                type="button"
+                onClick={handleClearChat}
+                className="gd-secondary-pill !min-h-[36px] !px-3.5 !py-1.5 !text-xs"
+                title="Yangi suhbat boshlash"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Yangi suhbat</span>
+              </button>
             )}
 
-            {/* Frosted Glass Prompt Card */}
-            <form
-              className="jm-prompt jm-rise"
-              style={{ '--i': 14 } as CSSProperties}
-              onSubmit={handleFormSubmit}
+            {onToggleTheme && (
+              <ThemeToggle theme={theme} onToggle={onToggleTheme} compact />
+            )}
+
+            <button
+              type="button"
+              onClick={onBack}
+              className="gd-secondary-pill !min-h-[36px] !px-3.5 !py-1.5"
             >
-              <label className="jm-sr-only" htmlFor="jm-prompt-input">
-                FizLab AI ga savol bering
-              </label>
-
-              {attachment && (
-                <div className="jm-attachment-chip">
-                  <Paperclip size={13} aria-hidden="true" />
-                  <span>{attachment.name}</span>
-                  <button
-                    type="button"
-                    aria-label="Biriktirmani olib tashlash"
-                    onClick={() => setAttachment(null)}
-                  >
-                    <X size={13} aria-hidden="true" />
-                  </button>
-                </div>
-              )}
-
-              {errorMsg && (
-                <div className="jm-error-banner" role="alert">
-                  <span>{errorMsg}</span>
-                  <button
-                    type="button"
-                    className="jm-error-close"
-                    aria-label="Xatolik xabarini yopish"
-                    onClick={() => setErrorMsg(null)}
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                </div>
-              )}
-
-              <textarea
-                id="jm-prompt-input"
-                className="jm-prompt__input"
-                rows={hasConversation ? 2 : 3}
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={handleTextareaKeyDown}
-                placeholder="Ideal gaz bosimi nima sababdan haroratga bog‘liq?"
-              />
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                className="jm-sr-only"
-                onChange={handleFileChange}
-              />
-
-              <div className="jm-prompt__bar">
-                <button
-                  type="button"
-                  className="jm-icon-btn jm-rise"
-                  style={{ '--i': 16 } as CSSProperties}
-                  aria-label="Rasm biriktirish"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.9"
-                    strokeLinecap="round"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                </button>
-
-                <div className="jm-prompt__right">
-                  <button
-                    type="button"
-                    className={`jm-icon-btn jm-icon-btn--bare jm-rise ${
-                      listening ? 'is-listening' : ''
-                    }`}
-                    style={{ '--i': 17 } as CSSProperties}
-                    aria-label="Ovozli kiritish"
-                    aria-pressed={listening}
-                    onClick={handleToggleMic}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.7"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect x="9" y="2.5" width="6" height="11" rx="3" />
-                      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
-                    </svg>
-                  </button>
-
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="jm-icon-btn jm-icon-btn--send jm-rise"
-                    style={{ '--i': 18 } as CSSProperties}
-                    aria-label="Savol yuborish"
-                  >
-                    {loading ? (
-                      <Loader2
-                        size={19}
-                        className="jm-spin"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.9"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M4 12h15M13 6l6 6-6 6" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </form>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Orqaga</span>
+            </button>
           </div>
         </div>
-      </section>
+      </header>
+
+      {/* Main Workspace */}
+      <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-7xl flex-1 gap-4 px-3 py-3 sm:px-5 sm:py-4">
+        {/* Desktop Left Rail: Mode + Curated Prompts */}
+        <aside className="hidden w-72 shrink-0 flex-col gap-3 lg:flex">
+          <div className="glass-panel rounded-3xl p-3.5">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--gd-muted)]">
+                Fikrlash rejimi
+              </span>
+              <BookOpenCheck className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 rounded-full border border-[var(--gd-rim)] bg-[var(--gd-inner)] p-1 shadow-[inset_0_1px_1px_var(--gd-edge-light),inset_0_-2px_5px_var(--gd-edge-shade)]">
+              <button
+                type="button"
+                onClick={() => setThinkingMode('quick')}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition-all duration-200 ${
+                  thinkingMode === 'quick'
+                    ? 'border border-[#E0F2FE]/70 bg-gradient-to-br from-[#59DBFF]/70 via-[#0094FF]/80 to-[#0052CC]/88 text-white shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.88),inset_0_-2px_6px_rgba(0,212,255,0.42),0_6px_14px_-4px_rgba(0,132,255,0.52)]'
+                    : 'text-[var(--gd-muted)] hover:bg-white/10 hover:text-[var(--gd-ink)]'
+                }`}
+              >
+                <Zap className="h-3.5 w-3.5" />
+                <span>Tezkor</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setThinkingMode('deep')}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition-all duration-200 ${
+                  thinkingMode === 'deep'
+                    ? 'border border-[#E0F2FE]/70 bg-gradient-to-br from-[#59DBFF]/70 via-[#0094FF]/80 to-[#0052CC]/88 text-white shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.88),inset_0_-2px_6px_rgba(0,212,255,0.42),0_6px_14px_-4px_rgba(0,132,255,0.52)]'
+                    : 'text-[var(--gd-muted)] hover:bg-white/10 hover:text-[var(--gd-ink)]'
+                }`}
+              >
+                <Atom className="h-3.5 w-3.5" />
+                <span>Chuqur</span>
+              </button>
+            </div>
+            <p className="mt-2.5 text-[11.5px] leading-relaxed text-[var(--gd-muted)]">
+              {thinkingMode === 'quick'
+                ? 'Tezkor tushuntirish va qisqa formulalar uchun mos.'
+                : 'Murakkab masalalarni bosqichma-bosqich chuqur tahlil qiladi.'}
+            </p>
+          </div>
+
+          <div className="glass-panel flex min-h-0 flex-1 flex-col rounded-3xl p-3.5">
+            <span className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--gd-muted)]">
+              Tezkor topshiriqlar
+            </span>
+            <div className="flex-1 space-y-2 overflow-y-auto pr-0.5">
+              {PROMPT_PRESETS.map((preset) => {
+                const Icon = preset.icon;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={isStreaming}
+                    onClick={() => void sendPrompt(preset.prompt)}
+                    className="group w-full cursor-pointer rounded-2xl border border-[var(--gd-line)] bg-[var(--gd-inner)] p-3 text-left transition hover:-translate-y-0.5 hover:border-[#2563EB]/45 hover:bg-[var(--gd-raised)] disabled:cursor-not-allowed disabled:opacity-55 dark:hover:border-[#60A5FA]/45"
+                  >
+                    <div className="mb-1 flex items-center gap-2">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-[#2563EB]/12 text-[#2563EB] dark:bg-[#60A5FA]/16 dark:text-[#60A5FA]">
+                        <Icon className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
+                        {preset.category}
+                      </span>
+                    </div>
+                    <div className="text-xs font-semibold text-[var(--gd-ink)]">
+                      {preset.title}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Chat Container */}
+        <section className="glass-panel flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] sm:rounded-[34px]">
+          {/* Mobile mode + quick chips bar */}
+          <div className="flex items-center gap-2 overflow-x-auto border-b border-[var(--gd-line)] px-3 py-2 lg:hidden">
+            <div className="flex shrink-0 items-center rounded-full border border-[var(--gd-rim)] bg-[var(--gd-inner)] p-0.5 shadow-[inset_0_1px_1px_var(--gd-edge-light)]">
+              <button
+                type="button"
+                onClick={() => setThinkingMode('quick')}
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
+                  thinkingMode === 'quick'
+                    ? 'bg-gradient-to-br from-[#59DBFF]/75 via-[#0094FF]/85 to-[#0052CC]/90 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_4px_10px_-3px_rgba(0,132,255,0.5)]'
+                    : 'text-[var(--gd-muted)]'
+                }`}
+              >
+                Tezkor
+              </button>
+              <button
+                type="button"
+                onClick={() => setThinkingMode('deep')}
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
+                  thinkingMode === 'deep'
+                    ? 'bg-gradient-to-br from-[#59DBFF]/75 via-[#0094FF]/85 to-[#0052CC]/90 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.85),0_4px_10px_-3px_rgba(0,132,255,0.5)]'
+                    : 'text-[var(--gd-muted)]'
+                }`}
+              >
+                Chuqur
+              </button>
+            </div>
+            {PROMPT_PRESETS.slice(0, 2).map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                disabled={isStreaming}
+                onClick={() => void sendPrompt(preset.prompt)}
+                className="gd-secondary-pill !min-h-[28px] shrink-0 !px-3 !py-1 !text-[11px] !font-medium"
+              >
+                {preset.title}
+              </button>
+            ))}
+          </div>
+
+          {/* Scrollable Message Thread or Welcome Stage */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6">
+            {!hasConversation ? (
+              <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center py-4 text-center">
+                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[#93C5FD]/45 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-white shadow-[0_14px_34px_-8px_rgba(37,99,235,0.42)]">
+                  <Sparkles className="h-8 w-8" />
+                </div>
+
+                <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
+                  FizLab AI — Shaxsiy fizika ustozi
+                </h2>
+                <p className="mt-2 max-w-lg text-sm leading-relaxed text-[var(--gd-muted)]">
+                  Masala shartini yozing, daftaringizdagi chizma rasmini yuklang
+                  yoki quyidagi mavzulardan birini tanlang — Gemini{' '}
+                  <strong className="font-semibold text-[var(--gd-ink)]">
+                    Berilgan · Formula · Yechish · Javob
+                  </strong>{' '}
+                  tartibida tushuntirib beradi.
+                </p>
+
+                <div className="mt-6 grid w-full grid-cols-1 gap-2.5 text-left sm:grid-cols-2">
+                  {PROMPT_PRESETS.map((preset) => {
+                    const Icon = preset.icon;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => void sendPrompt(preset.prompt)}
+                        className="group cursor-pointer rounded-2xl border border-[var(--gd-line)] bg-[var(--gd-inner)] p-3.5 transition hover:-translate-y-0.5 hover:border-[#2563EB]/50 hover:bg-[var(--gd-raised)] dark:hover:border-[#60A5FA]/45"
+                      >
+                        <div className="mb-1.5 flex items-center gap-2">
+                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563EB]/12 text-[#2563EB] dark:bg-[#60A5FA]/16 dark:text-[#60A5FA]">
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
+                            {preset.category}
+                          </span>
+                        </div>
+                        <div className="text-sm font-semibold text-[var(--gd-ink)]">
+                          {preset.title}
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-xs text-[var(--gd-muted)]">
+                          {preset.prompt}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="mx-auto max-w-3xl space-y-4">
+                {messages.map((msg) => {
+                  const isUser = msg.role === 'user';
+                  if (isUser) {
+                    return (
+                      <div key={msg.id} className="flex justify-end">
+                        <div className="max-w-[88%] rounded-2xl rounded-br-md border border-[#93C5FD]/40 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] px-4 py-3 text-white shadow-[0_12px_28px_-10px_rgba(37,99,235,0.42)] sm:max-w-[78%]">
+                          {msg.previewUrl && (
+                            <img
+                              src={msg.previewUrl}
+                              alt={msg.attachmentName ?? 'Yuklangan rasm'}
+                              className="mb-2.5 max-h-52 w-auto rounded-xl border border-white/25 object-contain"
+                            />
+                          )}
+                          {!msg.previewUrl && msg.attachmentName && (
+                            <div className="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-white/18 px-2.5 py-1 text-xs font-medium">
+                              <FileText className="h-3.5 w-3.5" />
+                              <span>{msg.attachmentName}</span>
+                            </div>
+                          )}
+                          <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
+                            {msg.text}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div key={msg.id} className="flex items-start gap-2.5 sm:gap-3">
+                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-white shadow-sm">
+                        <Sparkles className="h-4 w-4" />
+                      </div>
+                      <div className="glass-panel-subtle min-w-0 flex-1 rounded-2xl rounded-tl-md px-4 py-3 sm:px-5 sm:py-3.5">
+                        <div className="mb-1.5 flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
+                            FizLab AI ·{' '}
+                            {msg.mode === 'deep' ? 'Chuqur tahlil' : 'Tezkor'}
+                          </span>
+                          {!msg.isStreaming && msg.text.trim().length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => void handleCopy(msg.id, msg.text)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--gd-muted)] transition hover:bg-[var(--gd-raised)] hover:text-[var(--gd-ink)]"
+                            >
+                              {copiedId === msg.id ? (
+                                <>
+                                  <Check className="h-3.5 w-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
+                                  <span>Nusxalandi</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3.5 w-3.5" />
+                                  <span>Nusxa</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+
+                        {msg.text.trim().length === 0 && msg.isStreaming ? (
+                          <div className="flex items-center gap-2 py-1 text-sm text-[var(--gd-muted)]">
+                            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-[#2563EB] dark:bg-[#60A5FA]" />
+                            <span>Gemini fikrlamoqda...</span>
+                          </div>
+                        ) : (
+                          <>
+                            <FormattedPhysicsText text={msg.text} />
+                            {msg.isStreaming && (
+                              <span
+                                aria-hidden="true"
+                                className="ml-1 inline-block h-4 w-1.5 animate-pulse rounded-sm bg-[#2563EB] dark:bg-[#60A5FA] align-middle"
+                              />
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={scrollEndRef} />
+              </div>
+            )}
+          </div>
+
+          {/* Error Banner */}
+          {errorMessage && (
+            <div
+              role="alert"
+              className="mx-3 mb-2 flex items-center justify-between gap-3 rounded-xl border border-[#DC2626]/35 bg-[#DC2626]/12 px-3.5 py-2.5 text-xs font-medium text-[#DC2626] sm:mx-6 dark:border-[#F87171]/35 dark:bg-[#F87171]/14 dark:text-[#F87171]"
+            >
+              <span>{errorMessage}</span>
+              <button
+                type="button"
+                onClick={() => setErrorMessage(null)}
+                className="shrink-0 cursor-pointer rounded-md p-1 transition hover:bg-[#DC2626]/15"
+                aria-label="Xabarni yopish"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Composer Dock */}
+          <div className="border-t border-[var(--gd-line)] bg-[var(--gd-card)] p-3 backdrop-blur-md sm:px-6 sm:py-3.5">
+            <div className="mx-auto max-w-3xl">
+              {attachment && (
+                <div className="mb-2.5 inline-flex max-w-full items-center gap-2.5 rounded-xl border border-[var(--gd-rim)] bg-[var(--gd-raised)] px-3 py-1.5 text-xs shadow-sm">
+                  {attachment.previewUrl ? (
+                    <img
+                      src={attachment.previewUrl}
+                      alt={attachment.name}
+                      className="h-8 w-8 rounded-md object-cover"
+                    />
+                  ) : (
+                    <FileText className="h-4 w-4 shrink-0 text-[#2563EB] dark:text-[#60A5FA]" />
+                  )}
+                  <span className="truncate font-medium">{attachment.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setAttachment(null)}
+                    className="cursor-pointer rounded-md p-0.5 text-[var(--gd-muted)] hover:bg-[var(--gd-inner)] hover:text-[var(--gd-ink)]"
+                    aria-label="Faylni olib tashlash"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-end gap-2 rounded-2xl border border-[var(--gd-rim)] bg-[var(--gd-inner)] p-2 shadow-[inset_0_1px_0_var(--gd-gloss)] focus-within:border-[var(--gd-focus)] focus-within:ring-2 focus-within:ring-[var(--gd-focus)]/20">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,.pdf,.txt"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+
+                <button
+                  type="button"
+                  disabled={isStreaming}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-transparent text-[var(--gd-muted)] transition hover:border-white/45 hover:bg-white/15 hover:text-[var(--gd-ink)] hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),inset_0_-2px_5px_rgba(0,162,255,0.2)] active:scale-95 disabled:opacity-45"
+                  title="Rasm yoki PDF biriktirish"
+                  aria-label="Rasm yoki PDF biriktirish"
+                >
+                  <Paperclip className="h-4 w-4" />
+                </button>
+
+                {speechSupported && (
+                  <button
+                    type="button"
+                    disabled={isStreaming}
+                    onClick={handleToggleVoice}
+                    className={`inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition active:scale-95 disabled:opacity-45 ${
+                      isListening
+                        ? 'border-white/50 bg-[#DC2626] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.6),0_6px_14px_-4px_rgba(220,38,38,0.5)] dark:bg-[#F87171] dark:text-slate-950'
+                        : 'border-transparent text-[var(--gd-muted)] hover:border-white/45 hover:bg-white/15 hover:text-[var(--gd-ink)] hover:shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),inset_0_-2px_5px_rgba(0,162,255,0.2)]'
+                    }`}
+                    title={isListening ? 'Ovoz yozishni to‘xtatish' : 'Ovoz bilan yozish'}
+                    aria-label={isListening ? 'Ovoz yozishni to‘xtatish' : 'Ovoz bilan yozish'}
+                  >
+                    {isListening ? (
+                      <MicOff className="h-4 w-4" />
+                    ) : (
+                      <Mic className="h-4 w-4" />
+                    )}
+                  </button>
+                )}
+
+                <textarea
+                  ref={textareaRef}
+                  rows={1}
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={handleTextareaKeyDown}
+                  placeholder="Fizikadan savol yozing..."
+                  aria-label="Fizikadan savol"
+                  className="max-h-36 min-h-[38px] flex-1 resize-none bg-transparent py-2 text-sm leading-5 text-[var(--gd-ink)] caret-[#00A2FF] placeholder:text-[var(--gd-muted)]/65 focus:outline-none"
+                />
+
+                {isStreaming ? (
+                  <button
+                    type="button"
+                    onClick={handleStopStreaming}
+                    className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/50 bg-[#DC2626] px-3.5 text-xs font-semibold text-white shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.65),0_8px_18px_-6px_rgba(220,38,38,0.55)] transition hover:brightness-110 active:scale-95 dark:bg-[#F87171] dark:text-slate-950"
+                    title="Javobni to‘xtatish"
+                  >
+                    <Square className="h-3.5 w-3.5 fill-current" />
+                    <span className="hidden sm:inline">To‘xtatish</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void sendPrompt()}
+                    disabled={!inputValue.trim() && !attachment}
+                    className="gd-primary-pill !min-h-[36px] !h-9 !w-9 shrink-0 !rounded-full !p-0 disabled:cursor-not-allowed disabled:opacity-40"
+                    title="Yuborish"
+                    aria-label="Yuborish"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
-
-const jungleMindStyles = `
-.jm-root {
-  --ink: #111111;
-  --muted: #5c5c5c;
-  --card: rgba(248, 248, 246, 0.97);
-  --shell: 1120px;
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  width: 100%;
-  height: 100%;
-  font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  color: var(--ink);
-  overflow: hidden;
-}
-.jm-root *, .jm-root *::before, .jm-root *::after {
-  box-sizing: border-box;
-}
-body.jm-menu-open {
-  overflow: hidden;
-}
-.jm-hero {
-  position: relative;
-  height: 100%;
-  min-height: 560px;
-  width: 100%;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  background: #eef2ee;
-}
-.jm-hero__bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  animation: jm-fade-in 1.15s var(--ease) both;
-}
-.jm-hero__bg video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.jm-hero__inner {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-.jm-nav {
-  position: relative;
-  z-index: 70;
-  width: 100%;
-  max-width: var(--shell);
-  margin: 0 auto;
-  padding: 24px 24px 0;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 16px;
-}
-.jm-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.jm-brand svg {
-  width: 30px;
-  height: 30px;
-  display: block;
-}
-.jm-nav__links {
-  display: flex;
-  align-items: center;
-  gap: 42px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.jm-nav__links a {
-  font-size: 15px;
-  font-weight: 400;
-  color: #1a1a1a;
-  text-decoration: none;
-  opacity: 0.9;
-  transition: opacity 0.18s ease;
-}
-.jm-nav__links a:hover {
-  opacity: 0.55;
-}
-.jm-nav__cta {
-  justify-self: end;
-}
-.jm-btn-dark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: #141414;
-  color: #fff;
-  font-family: inherit;
-  font-size: 14.5px;
-  font-weight: 500;
-  padding: 12px 20px;
-  border: 0;
-  border-radius: 9px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.18s ease, transform 0.18s ease;
-}
-.jm-btn-dark:hover {
-  background: #000;
-  transform: translateY(-1px);
-}
-.jm-nav__toggle {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  margin-right: -10px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.jm-nav__toggle-box {
-  position: relative;
-  display: block;
-  width: 22px;
-  height: 14px;
-}
-.jm-nav__toggle .jm-bar {
-  position: absolute;
-  left: 0;
-  width: 100%;
-  height: 1.8px;
-  border-radius: 2px;
-  background: #141414;
-  transition: transform 0.55s var(--ease), width 0.45s var(--ease);
-}
-.jm-bar--top { top: 0; }
-.jm-bar--bot { bottom: 0; width: 70%; }
-.jm-nav__toggle:hover .jm-bar--bot { width: 100%; }
-.jm-nav__toggle[aria-expanded="true"] .jm-bar--top {
-  transform: translateY(6.1px) rotate(45deg);
-}
-.jm-nav__toggle[aria-expanded="true"] .jm-bar--bot {
-  width: 100%;
-  transform: translateY(-6.1px) rotate(-45deg);
-}
-.jm-nav .jm-menu__cta {
-  display: none;
-}
-
-.jm-stage {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 20px 24px 24px;
-  gap: clamp(14px, 2.2vh, 24px);
-}
-.jm-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(0, 0, 0, 0.07);
-  border-radius: 999px;
-  padding: 7px 16px 7px 8px;
-  font-size: 13.5px;
-  color: #4a4a4a;
-}
-.jm-badge__tag {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(0, 0, 0, 0.07);
-  border-radius: 999px;
-  padding: 3px 12px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: #111;
-}
-.jm-headline {
-  margin: 0;
-  font-size: clamp(30px, 4.9vw, 64px);
-  line-height: 1.05;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  max-width: 20ch;
-  color: var(--ink);
-}
-.jm-sub {
-  margin: 0;
-  font-size: clamp(14px, 1.3vw, 17px);
-  line-height: 1.62;
-  font-weight: 400;
-  color: var(--muted);
-  max-width: 66ch;
-}
-.jm-brk { display: none; }
-@media (min-width: 900px) {
-  .jm-brk { display: inline; }
-  .jm-stage .jm-headline { max-width: none; }
-  .jm-stage .jm-sub { max-width: none; }
-}
-
-.jm-prompt {
-  width: min(790px, 100%);
-  background: rgba(255, 255, 255, 0.42);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
-  backdrop-filter: blur(18px) saturate(1.15);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  border-radius: 20px;
-  padding: 20px 20px 15px;
-  text-align: left;
-  box-shadow: 0 18px 44px -26px rgba(0, 0, 0, 0.28);
-  margin-top: clamp(4px, 1.2vh, 12px);
-}
-.jm-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-.jm-prompt__input {
-  width: 100%;
-  border: 0;
-  outline: none;
-  box-shadow: none;
-  resize: none;
-  background: transparent;
-  font-family: inherit;
-  font-size: 16.5px;
-  line-height: 1.5;
-  color: var(--ink);
-  min-height: clamp(54px, 9.5vh, 96px);
-  padding: 2px 4px;
-}
-.jm-prompt__input:focus,
-.jm-prompt__input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-.jm-prompt__input::placeholder {
-  color: #3d3d3d;
-  opacity: 0.72;
-}
-.jm-prompt__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-}
-.jm-prompt__right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.jm-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  background: #fff;
-  color: #1a1a1a;
-  cursor: pointer;
-  padding: 0;
-  transition: background 0.18s ease;
-}
-.jm-icon-btn:hover { background: #f1f1ef; }
-.jm-icon-btn--bare {
-  border: 0;
-  background: transparent;
-  width: 34px;
-}
-.jm-icon-btn--bare:hover { background: rgba(0, 0, 0, 0.05); }
-.jm-icon-btn--bare.is-listening {
-  background: rgba(220, 38, 38, 0.14);
-  color: #b91c1c;
-}
-.jm-icon-btn--send {
-  background: #141414;
-  border-color: #141414;
-  color: #fff;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-}
-.jm-icon-btn--send:hover { background: #000; }
-.jm-icon-btn--send:disabled { opacity: 0.65; cursor: wait; }
-.jm-icon-btn svg { width: 19px; height: 19px; }
-.jm-icon-btn--send svg { width: 21px; height: 21px; }
-
-.jm-attachment-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  margin-bottom: 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  font-size: 12px;
-  color: #141414;
-}
-.jm-attachment-chip button {
-  display: inline-flex;
-  align-items: center;
-  background: none;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  color: #5c5c5c;
-}
-.jm-error-banner {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(220, 38, 38, 0.12);
-  border: 1px solid rgba(220, 38, 38, 0.25);
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: #991b1b;
-  overflow-wrap: anywhere;
-}
-.jm-error-close {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: 0;
-  padding: 2px;
-  cursor: pointer;
-  color: #991b1b;
-  opacity: 0.75;
-}
-.jm-error-close:hover {
-  opacity: 1;
-}
-
-.jm-chat-panel {
-  width: min(790px, 100%);
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  background: rgba(255, 255, 255, 0.56);
-  -webkit-backdrop-filter: blur(18px) saturate(1.15);
-  backdrop-filter: blur(18px) saturate(1.15);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: 20px;
-  overflow: hidden;
-  text-align: left;
-  box-shadow: 0 18px 44px -26px rgba(0, 0, 0, 0.25);
-}
-.jm-chat-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 16px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-  font-size: 13px;
-  font-weight: 500;
-  color: #141414;
-}
-.jm-clear-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  background: rgba(255, 255, 255, 0.72);
-  font-size: 12px;
-  color: #141414;
-  cursor: pointer;
-}
-.jm-clear-btn:hover { background: #fff; }
-.jm-chat-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.jm-msg {
-  max-width: 88%;
-  padding: 10px 14px;
-  border-radius: 14px;
-  font-size: 14px;
-  line-height: 1.55;
-  white-space: pre-wrap;
-}
-.jm-msg--user {
-  align-self: flex-end;
-  background: #141414;
-  color: #ffffff;
-}
-.jm-msg--model {
-  align-self: flex-start;
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  color: #111111;
-}
-.jm-msg--loading {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #4a4a4a;
-}
-.jm-msg-file {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  opacity: 0.85;
-  margin-bottom: 4px;
-}
-.jm-spin {
-  animation: jm-spin 1s linear infinite;
-}
-
-@keyframes jm-spin {
-  to { transform: rotate(360deg); }
-}
-@keyframes jm-rise {
-  from { opacity: 0; transform: translate3d(0, 18px, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-@keyframes jm-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.jm-rise {
-  animation: jm-rise 0.9s var(--ease) both;
-  animation-delay: calc(var(--i, 0) * 70ms);
-}
-
-@media (max-width: 900px) {
-  .jm-nav {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 18px 20px 0;
-  }
-  .jm-brand, .jm-nav__toggle {
-    position: relative;
-    z-index: 80;
-  }
-  .jm-brand {
-    font-size: 21px;
-    margin-right: auto;
-  }
-  .jm-brand svg {
-    width: 25px;
-    height: 25px;
-  }
-  .jm-btn-dark {
-    padding: 10px 15px;
-    font-size: 13.5px;
-  }
-  .jm-nav__toggle {
-    display: inline-flex;
-  }
-  .jm-nav__nav {
-    position: fixed;
-    inset: 0;
-    z-index: 60;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 30px;
-    padding: 92px 28px 46px;
-    background: #fafbf9;
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(-12px);
-    transition: opacity 0.45s var(--ease), transform 0.45s var(--ease), visibility 0s linear 0.45s;
-  }
-  .jm-nav__nav.is-open {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-    transition: opacity 0.6s var(--ease), transform 0.6s var(--ease), visibility 0s linear 0s;
-  }
-  .jm-nav__links {
-    flex-direction: column;
-    gap: 2px;
-    width: 100%;
-    max-width: 340px;
-  }
-  .jm-nav__links li {
-    overflow: hidden;
-  }
-  .jm-nav__links a {
-    display: block;
-    padding: 9px 0;
-    text-align: center;
-    font-size: clamp(26px, 7.4vw, 34px);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    opacity: 0;
-    transform: translateY(115%);
-    transition: opacity 0.5s var(--ease), transform 0.7s var(--ease);
-  }
-  .jm-nav__links a:hover { opacity: 0; }
-  .jm-nav__nav.is-open .jm-nav__links a {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  .jm-nav__nav.is-open .jm-nav__links a:hover {
-    opacity: 0.55;
-  }
-  .jm-nav__nav.is-open .jm-nav__links li:nth-child(1) a { transition-delay: 0.12s; }
-  .jm-nav__nav.is-open .jm-nav__links li:nth-child(2) a { transition-delay: 0.18s; }
-  .jm-nav__nav.is-open .jm-nav__links li:nth-child(3) a { transition-delay: 0.24s; }
-  .jm-nav__nav.is-open .jm-nav__links li:nth-child(4) a { transition-delay: 0.30s; }
-  .jm-nav__links .jm-rise { animation: none; }
-  .jm-menu__cta {
-    opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 0.5s var(--ease), transform 0.6s var(--ease), background 0.18s ease;
-  }
-  .jm-nav__nav.is-open .jm-menu__cta {
-    opacity: 1;
-    transform: translateY(0);
-    transition-delay: 0.36s;
-  }
-}
-
-@media (max-width: 640px) {
-  .jm-hero { min-height: 520px; }
-  .jm-nav__cta { display: none; }
-  .jm-nav .jm-menu__cta {
-    display: inline-flex;
-    width: 100%;
-    max-width: 340px;
-    padding: 15px 22px;
-    font-size: 15px;
-    border-radius: 11px;
-  }
-  .jm-stage {
-    padding: 16px 18px 22px;
-    gap: 14px;
-  }
-  .jm-headline {
-    font-size: clamp(25px, 7.2vw, 35px);
-    max-width: 15ch;
-    letter-spacing: -0.03em;
-  }
-  .jm-sub {
-    font-size: 14px;
-    line-height: 1.6;
-    max-width: 40ch;
-  }
-  .jm-badge {
-    font-size: 12px;
-    padding: 6px 13px 6px 6px;
-    gap: 10px;
-  }
-  .jm-badge__tag {
-    font-size: 12px;
-    padding: 3px 10px;
-  }
-  .jm-prompt {
-    border-radius: 17px;
-    padding: 16px 14px 12px;
-  }
-  .jm-prompt__input {
-    font-size: 16px;
-    min-height: 58px;
-  }
-  .jm-icon-btn { width: 38px; height: 38px; }
-  .jm-icon-btn--bare { width: 32px; }
-  .jm-icon-btn--send {
-    width: 42px;
-    height: 42px;
-    border-radius: 11px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .jm-hero__bg video { display: none; }
-  .jm-hero__bg, .jm-rise { animation: none !important; }
-  .jm-nav__nav, .jm-nav__nav .jm-nav__links a, .jm-menu__cta, .jm-nav__toggle .jm-bar {
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
-  }
-  .jm-nav__nav, .jm-nav__nav .jm-nav__links a, .jm-menu__cta {
-    transform: none !important;
-  }
-}
-`;

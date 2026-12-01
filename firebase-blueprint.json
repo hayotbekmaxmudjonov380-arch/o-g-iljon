@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Public/academic learning progress profile for a student (PII such as email is isolated under private/info).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["7-sinf", "8-sinf", "9-sinf", "10-sinf", "11-sinf"]
+        },
+        "groupName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "currentBranch": {
+          "type": "string",
+          "enum": ["mexanika", "molekulyar", "elektr", "optika", "atom", "boshqa"]
+        },
+        "currentModule": {
+          "type": "string",
+          "enum": ["nazariya", "amaliy", "tajriba", "testlar", "bosh_sahifa"]
+        },
+        "lastActionLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "testsCompleted": {
+          "type": "number"
+        },
+        "averageScore": {
+          "type": "number"
+        },
+        "experimentsDone": {
+          "type": "number"
+        },
+        "exercisesSolved": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "idle", "needs_help"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "grade",
+        "groupName",
+        "currentBranch",
+        "currentModule",
+        "lastActionLabel",
+        "testsCompleted",
+        "averageScore",
+        "experimentsDone",
+        "exercisesSolved",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentPrivateInfo": {
+      "title": "StudentPrivateInfo",
+      "description": "Isolated PII contact record for a student, readable only by the student owner or teacher.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable learning telemetry event logged when a student completes a test, experiment, exercise, or module.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "branchId": {
+          "type": "string",
+          "enum": ["mexanika", "molekulyar", "elektr", "optika", "atom", "boshqa"]
+        },
+        "moduleType": {
+          "type": "string",
+          "enum": ["nazariya", "amaliy", "tajriba", "testlar"]
+        },
+        "actionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "scorePercent": {
+          "type": "number"
+        },
+        "durationSec": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "branchId",
+        "moduleType",
+        "actionTitle",
+        "scorePercent",
+        "durationSec",
+        "createdAt"
+      ]
+    },
+    "TeacherFeedback": {
+      "title": "TeacherFeedback",
+      "description": "Feedback or guidance sent by the teacher to a specific student.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "teacherName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "branchId": {
+          "type": "string",
+          "enum": ["mexanika", "molekulyar", "elektr", "optika", "atom", "boshqa", "umumiy"]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["info", "praise", "attention"]
+        },
+        "acknowledged": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "teacherId",
+        "teacherName",
+        "branchId",
+        "message",
+        "priority",
+        "acknowledged",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeacherAssignment": {
+      "title": "TeacherAssignment",
+      "description": "Assigned physics learning task created by the teacher for students.",
+      "type": "object",
+      "properties": {
+        "teacherId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "branchId": {
+          "type": "string",
+          "enum": ["mexanika", "molekulyar", "elektr", "optika", "atom", "boshqa"]
+        },
+        "moduleType": {
+          "type": "string",
+          "enum": ["nazariya", "amaliy", "tajriba", "testlar"]
+        },
+        "targetGrade": {
+          "type": "string",
+          "enum": ["Barchasi", "7-sinf", "8-sinf", "9-sinf", "10-sinf", "11-sinf"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "teacherId",
+        "title",
+        "description",
+        "branchId",
+        "moduleType",
+        "targetGrade",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Academic progress summary for each student."
+    },
+    "/students/{studentId}/private/info": {
+      "schema": { "$ref": "#/entities/StudentPrivateInfo" },
+      "description": "PII email record isolated from public/student summary."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Student learning events (tests, experiments, exercises, theory reading)."
+    },
+    "/teacherFeedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/TeacherFeedback" },
+      "description": "Teacher feedback and monitoring notes directed to individual students."
+    },
+    "/assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/TeacherAssignment" },
+      "description": "Assignments published by the teacher."
+    }
+  }
+}

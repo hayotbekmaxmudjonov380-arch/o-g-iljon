@@ -37,6 +37,14 @@ function getAiClient(): GoogleGenAI | null {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const FIZLAB_SYSTEM_INSTRUCTION = `Siz FizLab 3D platformasining aqlli fizika va molekulyar fizika ustozisiz.
+Vazifangiz:
+- O‘zbek tilida aniq, mantiqiy, tushunarli va ilmiy asoslangan javoblar bering.
+- Fizika masalalarini yechishda tuzilgan tartibdan foydalaning: **Berilgan** (SI birliklariga o‘tkazib), **Formula**, **Yechish** va **Javob**.
+- Zarur formulalarni aniq o‘qiladigan ko‘rinishda yozing (masalan: p = n·k·T, p·V = ν·R·T, d = V / S).
+- Agar foydalanuvchi rasm yoki fayl yuborsa, undagi masala sharti, chizma yoki o‘lchov ma’lumotlarini diqqat bilan tahlil qiling.
+- Javoblarni keraksiz cho‘zmang, lekin o‘quvchi mohiyatni to‘liq tushunishi uchun muhim fizik izohlarni bering.`;
+
 async function generateWithRetry(
   client: GoogleGenAI,
   params: Parameters<GoogleGenAI['models']['generateContent']>[0],
@@ -58,14 +66,177 @@ async function generateWithRetry(
   throw lastError;
 }
 
+async function generateStreamWithRetry(
+  client: GoogleGenAI,
+  params: Parameters<GoogleGenAI['models']['generateContentStream']>[0],
+  maxAttempts = 3
+) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      return await client.models.generateContentStream(params);
+    } catch (err: unknown) {
+      lastError = err;
+      const parsed = parseGeminiError(err);
+      if (!parsed.retryable || attempt === maxAttempts - 1) {
+        throw err;
+      }
+      await wait(450 * 2 ** attempt);
+    }
+  }
+  throw lastError;
+}
+
 interface ChatHistoryTurn {
   role: 'user' | 'model';
   text: string;
 }
 
+interface AiRequestBody {
+  prompt?: string;
+  mode?: 'quick' | 'deep';
+  history?: ChatHistoryTurn[];
+  attachment?: { mimeType?: string; data?: string; name?: string };
+}
+
+function buildGeminiContents(body: AiRequestBody) {
+  const promptText = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+
+  const historyParts = Array.isArray(body.history)
+    ? body.history
+        .slice(-10)
+        .filter(
+          (turn) =>
+            turn &&
+            (turn.role === 'user' || turn.role === 'model') &&
+            typeof turn.text === 'string' &&
+            turn.text.trim().length > 0
+        )
+        .map((turn) => ({
+          role: turn.role,
+          parts: [{ text: turn.text.trim() }],
+        }))
+    : [];
+
+  const currentParts: Array<
+    { text: string } | { inlineData: { mimeType: string; data: string } }
+  > = [];
+
+  if (body.attachment?.data && body.attachment?.mimeType) {
+    currentParts.push({
+      inlineData: {
+        mimeType: body.attachment.mimeType,
+        data: body.attachment.data,
+      },
+    });
+  }
+
+  currentParts.push({
+    text:
+      promptText ||
+      'Ushbu biriktirilgan faylni fizika nuqtai nazaridan batafsil tahlil qilib bering.',
+  });
+
+  return {
+    promptText,
+    contents: [
+      ...historyParts,
+      {
+        role: 'user',
+        parts: currentParts,
+      },
+    ],
+  };
+}
+
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '4mb' }));
+  app.use(express.json({ limit: '6mb' }));
+
+  app.post('/api/ai/stream', async (req: Request, res: Response) => {
+    try {
+      const ai = getAiClient();
+      if (!ai) {
+        res.status(503).json({
+          code: 'MISSING_API_KEY',
+          error:
+            'GEMINI_API_KEY topilmadi. Settings > Secrets bo‘limida API kalitni tekshiring.',
+        });
+        return;
+      }
+
+      const body = (req.body ?? {}) as AiRequestBody;
+      const { promptText, contents } = buildGeminiContents(body);
+      if (!promptText && !body.attachment?.data) {
+        res.status(400).json({ error: 'Savol matni bo‘sh bo‘lmasligi kerak.' });
+        return;
+      }
+
+      const thinkingLevel =
+        body.mode === 'deep' ? ThinkingLevel.HIGH : ThinkingLevel.LOW;
+
+      const stream = await generateStreamWithRetry(ai, {
+        model: 'gemini-4-hydrogen',
+        contents,
+        config: {
+          systemInstruction: FIZLAB_SYSTEM_INSTRUCTION,
+          thinkingConfig: {
+            thinkingLevel,
+          },
+        },
+      });
+
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.flushHeaders?.();
+
+      let closed = false;
+      req.on('close', () => {
+        closed = true;
+      });
+
+      let emittedText = false;
+      for await (const chunk of stream) {
+        if (closed) break;
+        const delta = chunk.text ?? '';
+        if (delta) {
+          emittedText = true;
+          res.write(`data: ${JSON.stringify({ chunk: delta })}\n\n`);
+        }
+      }
+
+      if (!closed) {
+        if (!emittedText) {
+          res.write(
+            `data: ${JSON.stringify({
+              error: 'Model javob qaytarmadi. Iltimos, qayta urinib ko‘ring.',
+            })}\n\n`
+          );
+        } else {
+          res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+        }
+        res.end();
+      }
+    } catch (err: unknown) {
+      const parsed = parseGeminiError(err);
+      console.error(`[AI /api/ai/stream] ${parsed.code} (${parsed.httpStatus})`);
+      if (!res.headersSent) {
+        res.status(parsed.httpStatus).json({
+          code: parsed.code,
+          error: parsed.userMessage,
+        });
+      } else {
+        res.write(
+          `data: ${JSON.stringify({
+            code: parsed.code,
+            error: parsed.userMessage,
+          })}\n\n`
+        );
+        res.end();
+      }
+    }
+  });
 
   app.post('/api/ai/ask', async (req: Request, res: Response) => {
     try {
@@ -79,68 +250,23 @@ async function startServer() {
         return;
       }
 
-      const body = (req.body ?? {}) as {
-        prompt?: string;
-        history?: ChatHistoryTurn[];
-        attachment?: { mimeType?: string; data?: string; name?: string };
-      };
-
-      const promptText = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+      const body = (req.body ?? {}) as AiRequestBody;
+      const { promptText, contents } = buildGeminiContents(body);
       if (!promptText && !body.attachment?.data) {
         res.status(400).json({ error: 'Savol matni bo‘sh bo‘lmasligi kerak.' });
         return;
       }
 
-      const historyParts = Array.isArray(body.history)
-        ? body.history
-            .slice(-6)
-            .filter(
-              (turn) =>
-                turn &&
-                (turn.role === 'user' || turn.role === 'model') &&
-                typeof turn.text === 'string' &&
-                turn.text.trim().length > 0
-            )
-            .map((turn) => ({
-              role: turn.role,
-              parts: [{ text: turn.text.trim() }],
-            }))
-        : [];
-
-      const currentParts: Array<
-        | { text: string }
-        | { inlineData: { mimeType: string; data: string } }
-      > = [];
-
-      if (body.attachment?.data && body.attachment?.mimeType) {
-        currentParts.push({
-          inlineData: {
-            mimeType: body.attachment.mimeType,
-            data: body.attachment.data,
-          },
-        });
-      }
-
-      currentParts.push({
-        text:
-          promptText ||
-          'Ushbu biriktirilgan faylni molekulyar fizika nuqtai nazaridan tahlil qilib bering.',
-      });
+      const thinkingLevel =
+        body.mode === 'deep' ? ThinkingLevel.HIGH : ThinkingLevel.LOW;
 
       const response = await generateWithRetry(ai, {
         model: 'gemini-4-hydrogen',
-        contents: [
-          ...historyParts,
-          {
-            role: 'user',
-            parts: currentParts,
-          },
-        ],
+        contents,
         config: {
-          systemInstruction:
-            'Siz FizLab platformasining aqlli fizika va molekulyar fizika yordamchisisiz. Foydalanuvchilarga o‘zbek tilida aniq, mantiqiy, tushunarli va ilmiy asoslangan javoblar bering. Zarur bo‘lganda asosiy fizik formulalar (SI birliklari bilan) va bosqichma-bosqich izohlarni keltiring.',
+          systemInstruction: FIZLAB_SYSTEM_INSTRUCTION,
           thinkingConfig: {
-            thinkingLevel: ThinkingLevel.LOW,
+            thinkingLevel,
           },
         },
       });

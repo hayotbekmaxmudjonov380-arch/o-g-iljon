@@ -19,7 +19,7 @@ export default function LaboratorySectionsView({
   selectedSubSectionId,
   onSelectSubSectionId,
   onBackToSections,
-  theme = 'dark',
+  theme = 'light',
 }: LaboratorySectionsViewProps) {
   const activeSubSection = getLaboratorySubSectionById(selectedSubSectionId);
 
@@ -32,7 +32,7 @@ export default function LaboratorySectionsView({
     );
   }
 
-  // Empty workspace for Laboratoriya mashg'ulotlari ready to build from scratch
+  // Tez orada notice for Laboratoriya mashg'ulotlari
   if (activeSubSection) {
     return (
       <div className="w-full max-w-[880px] mx-auto my-auto py-2 space-y-4">
@@ -43,7 +43,7 @@ export default function LaboratorySectionsView({
                 <FlaskConical size={16} strokeWidth={2} aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <div className="text-xs font-mono-tabular text-sky-700/85 dark:text-sky-300/85">
+                <div className="text-xs font-mono-tabular text-[#2563EB]/90 dark:text-[#60A5FA]/90">
                   Laboratoriya · {activeSubSection.code}
                 </div>
                 <h2 className="fizlab-neo-heading text-base sm:text-lg leading-snug">
@@ -63,9 +63,26 @@ export default function LaboratorySectionsView({
           </div>
 
           <div
-            className="fizlab-neo-well min-h-[380px]"
+            className="fizlab-neo-well !p-6 sm:!p-8 min-h-[260px] flex flex-col items-center justify-center text-center space-y-3"
             aria-label={activeSubSection.ariaLabel}
-          />
+          >
+            <span className="rounded-full bg-amber-500/12 border border-amber-500/30 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              Tez orada
+            </span>
+            <h3 className="font-display text-base font-bold text-[var(--gd-ink)]">
+              Qo‘shimcha laboratoriya ishlari tez orada qo‘shiladi
+            </h3>
+            <p className="max-w-md text-xs sm:text-sm leading-relaxed text-[var(--gd-muted)]">
+              Hozircha 9-sinf amaliy mashg‘ulotlari va 3D WebGL stendlaridan foydalanishingiz mumkin.
+            </p>
+            <button
+              type="button"
+              onClick={() => onSelectSubSectionId('amaliy-mashgulotlar')}
+              className="fizlab-neo-btn !w-auto !m-0 !px-5 !py-2 text-xs cursor-pointer"
+            >
+              Amaliy mashg‘ulotlarga o‘tish
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -110,7 +127,7 @@ export default function LaboratorySectionsView({
                     <Icon size={16} strokeWidth={2} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-mono-tabular text-slate-600 dark:text-slate-400">
+                    <div className="text-xs font-mono-tabular text-[var(--gd-muted)]">
                       {sub.code} · Bo‘lim
                     </div>
                     <div className="fizlab-neo-heading text-sm sm:text-base leading-snug mt-0.5">
@@ -121,7 +138,7 @@ export default function LaboratorySectionsView({
 
                 <ChevronRight
                   size={16}
-                  className="text-sky-600 dark:text-sky-400 opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 shrink-0 mt-1"
+                  className="text-[#2563EB] dark:text-[#60A5FA] opacity-75 transition-transform duration-150 group-hover:translate-x-0.5 shrink-0 mt-1"
                   aria-hidden="true"
                 />
               </div>
@@ -132,26 +149,35 @@ export default function LaboratorySectionsView({
                     {PRACTICAL_LABS.map((lab) => (
                       <div
                         key={lab.id}
-                        className="flex items-baseline gap-2 text-xs leading-snug text-slate-700 dark:text-slate-300"
+                        className="flex items-baseline gap-2 text-xs leading-snug text-[var(--gd-muted)]"
                       >
-                        <span className="font-mono-tabular font-semibold text-sky-700 dark:text-sky-300 shrink-0">
+                        <span className="font-mono-tabular font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">
                           {lab.code}
                         </span>
-                        <span className="font-medium text-slate-900 dark:text-slate-100">
+                        <span className="font-medium text-[var(--gd-ink)]">
                           {lab.shortTitle}
                         </span>
                       </div>
                     ))}
                   </div>
-                  <div className="text-[11px] font-mono-tabular text-sky-700/85 dark:text-sky-300/85">
+                  <div className="text-[11px] font-mono-tabular text-[#2563EB]/90 dark:text-[#60A5FA]/90">
                     9-sinf · {PRACTICAL_LABS.length} ta interaktiv mashg‘ulot
                   </div>
                 </div>
               ) : (
-                <div
-                  className="fizlab-neo-well min-h-[160px] mt-auto"
-                  aria-hidden="true"
-                />
+                <div className="fizlab-neo-well !p-4 min-h-[160px] mt-auto flex flex-col justify-between gap-2.5">
+                  <div className="space-y-1.5">
+                    <span className="inline-block rounded-full bg-amber-500/12 border border-amber-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                      Tez orada
+                    </span>
+                    <p className="text-xs leading-relaxed text-[var(--gd-muted)]">
+                      Yangi laboratoriya ishlari va o‘lchov protokollari tayyorlanmoqda.
+                    </p>
+                  </div>
+                  <div className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                    Batafsil →
+                  </div>
+                </div>
               )}
             </button>
           );

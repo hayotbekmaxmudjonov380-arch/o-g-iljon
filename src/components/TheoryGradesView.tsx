@@ -46,7 +46,7 @@ function renderChapterBlock(
 ) {
   return (
     <div key={chapter.id} className="space-y-1.5">
-      <h4 className="font-display text-[13px] sm:text-sm font-semibold text-sky-600 dark:text-sky-400 px-1">
+      <h4 className="font-display text-[13px] sm:text-sm font-semibold text-[#2563EB] dark:text-[#60A5FA] px-1">
         {chapter.title}
       </h4>
 
@@ -107,7 +107,7 @@ export default function TheoryGradesView({
               </span>
               <div className="min-w-0">
                 {selectedTopic.chapterTitle && (
-                  <div className="text-xs font-medium text-sky-700/80 dark:text-sky-300/80 truncate">
+                  <div className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] truncate">
                     {selectedTopic.chapterTitle}
                   </div>
                 )}
@@ -128,10 +128,31 @@ export default function TheoryGradesView({
           </div>
 
           <div
-            className={`fizlab-neo-well ${topicBlocks ? '!p-4 sm:!p-6' : 'min-h-[360px]'}`}
+            className={`fizlab-neo-well ${topicBlocks ? '!p-4 sm:!p-6' : '!p-6 sm:!p-8 flex flex-col items-center justify-center text-center min-h-[260px] space-y-3'}`}
             aria-label={`${selectedTopic.topic.title} bo‘limi`}
           >
-            {topicBlocks && <TopicContent blocks={topicBlocks} />}
+            {topicBlocks ? (
+              <TopicContent blocks={topicBlocks} />
+            ) : (
+              <>
+                <span className="rounded-full bg-amber-500/12 border border-amber-500/30 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                  Tez orada
+                </span>
+                <h3 className="font-display text-base font-bold text-[var(--gd-ink)]">
+                  {selectedGrade}-sinf mavzu konspekti tayyorlanmoqda
+                </h3>
+                <p className="max-w-md text-xs sm:text-sm leading-relaxed text-[var(--gd-muted)]">
+                  Ushbu mavzuning to‘liq nazariy matni tez orada joylanadi. Hozircha 7-sinf to‘liq nazariy darslaridan yoki Kutubxonadagi PDF darsliklardan foydalanishingiz mumkin.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTopic(null)}
+                  className="fizlab-neo-btn !w-auto !m-0 !px-5 !py-2 text-xs cursor-pointer"
+                >
+                  Mundarijaga qaytish
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -186,7 +207,7 @@ export default function TheoryGradesView({
             {curriculum.parts &&
               curriculum.parts.map((part) => (
                 <section key={part.id} className="space-y-3.5">
-                  <h3 className="font-display text-sm sm:text-[15px] font-bold tracking-wide text-sky-700 dark:text-sky-300 px-1 border-b border-sky-900/10 dark:border-sky-300/15 pb-1.5">
+                  <h3 className="font-display text-sm sm:text-[15px] font-bold tracking-wide text-[#2563EB] dark:text-[#60A5FA] px-1 border-b border-[var(--gd-line)] pb-1.5">
                     {part.title}
                   </h3>
 
@@ -207,7 +228,7 @@ export default function TheoryGradesView({
             )}
 
             {curriculum.appendices && curriculum.appendices.length > 0 && (
-              <section className="space-y-1.5 pt-2 border-t border-sky-900/10 dark:border-sky-300/15">
+              <section className="space-y-1.5 pt-2 border-t border-[var(--gd-line)]">
                 {curriculum.appendices.map((item) => (
                   <button
                     key={item.id}
@@ -257,9 +278,16 @@ export default function TheoryGradesView({
           </div>
 
           <div
-            className="fizlab-neo-well min-h-[340px]"
+            className="fizlab-neo-well !p-6 sm:!p-8 min-h-[260px] flex flex-col items-center justify-center text-center space-y-3"
             aria-label={`${selectedGrade}-sinf nazariy qism bo‘limi`}
-          />
+          >
+            <span className="rounded-full bg-amber-500/12 border border-amber-500/30 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              Tez orada
+            </span>
+            <p className="max-w-md text-xs sm:text-sm leading-relaxed text-[var(--gd-muted)]">
+              {selectedGrade}-sinf nazariy materiallari tez orada qo‘shiladi.
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -289,26 +317,49 @@ export default function TheoryGradesView({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {THEORY_GRADES.map((grade) => (
-          <button
-            key={grade}
-            type="button"
-            onClick={() => {
-              setSelectedTopic(null);
-              onSelectGrade(grade);
-            }}
-            className="group fizlab-neo-card gw-reveal cursor-pointer is-interactive text-left w-full"
-          >
-            <div className="flex items-center gap-3 mb-3">
-              <span className="fizlab-neo-icon font-display font-bold text-sm">
-                {grade}
-              </span>
-              <span className="fizlab-neo-heading">{grade}-sinf</span>
-            </div>
+        {THEORY_GRADES.map((grade) => {
+          const isReady = grade === 7;
+          return (
+            <button
+              key={grade}
+              type="button"
+              onClick={() => {
+                setSelectedTopic(null);
+                onSelectGrade(grade);
+              }}
+              className="group fizlab-neo-card gw-reveal cursor-pointer is-interactive text-left w-full flex flex-col"
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-3">
+                  <span className="fizlab-neo-icon font-display font-bold text-sm">
+                    {grade}
+                  </span>
+                  <span className="fizlab-neo-heading">{grade}-sinf</span>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    isReady
+                      ? 'bg-[#2563EB]/12 text-[#2563EB] dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]'
+                      : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {isReady ? 'Tayyor' : 'Tez orada'}
+                </span>
+              </div>
 
-            <div className="fizlab-neo-well min-h-[104px]" aria-hidden="true" />
-          </button>
-        ))}
+              <div className="fizlab-neo-well !p-3 mt-auto space-y-1.5">
+                <p className="text-xs leading-relaxed text-[var(--gd-muted)]">
+                  {isReady
+                    ? 'To‘liq nazariy konspektlar, formulalar va rasmlar bilan o‘rganish.'
+                    : 'Mavzular mundarijasi mavjud; to‘liq nazariy darslar tez orada qo‘shiladi.'}
+                </p>
+                <div className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                  Kirish →
+                </div>
+              </div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

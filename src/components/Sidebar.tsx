@@ -94,7 +94,7 @@ export default function Sidebar({
         <div
           className={`flex items-center ${
             compact ? 'justify-center' : 'justify-between'
-          } gap-2 pb-4 mb-3 border-b border-slate-900/10 dark:border-white/10`}
+          } gap-2 pb-4 mb-3 border-b border-[var(--gd-line)]`}
         >
           {!compact && (
             <div className="min-w-0 space-y-1">
@@ -113,7 +113,7 @@ export default function Sidebar({
                   className="h-8 w-auto object-contain select-none"
                 />
               </button>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
+              <div className="text-[11px] text-[var(--gd-muted)] truncate">
                 {username} · Molekulyar fizika
               </div>
             </div>
@@ -124,7 +124,7 @@ export default function Sidebar({
               type="button"
               onClick={onCloseMobile}
               aria-label="Menyuni yopish"
-              className="w-9 h-9 rounded-xl bg-slate-900/[0.06] hover:bg-slate-900/[0.12] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-900/10 dark:border-white/10 flex items-center justify-center text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] border border-[var(--gd-line)] flex items-center justify-center text-[var(--gd-muted)] hover:text-[var(--gd-ink)] transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -134,7 +134,7 @@ export default function Sidebar({
               onClick={onToggleCollapse}
               title={compact ? 'Menyuni ochish' : 'Menyuni yopish'}
               aria-label={compact ? 'Menyuni ochish' : 'Menyuni yopish'}
-              className="w-9 h-9 rounded-xl bg-slate-900/[0.06] hover:bg-slate-900/[0.12] dark:bg-white/[0.06] dark:hover:bg-white/[0.14] border border-slate-900/12 dark:border-white/12 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer shrink-0"
+              className="w-9 h-9 rounded-full bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] border border-[var(--gd-line)] flex items-center justify-center text-[var(--gd-muted)] hover:text-[var(--gd-ink)] transition-colors cursor-pointer shrink-0"
             >
               {compact ? (
                 <ChevronRight className="w-4 h-4" />
@@ -163,15 +163,15 @@ export default function Sidebar({
                   compact ? 'justify-center px-0 py-3' : 'px-3.5 py-3 gap-3'
                 } rounded-2xl border text-left transition-all cursor-pointer ${
                   active
-                    ? 'bg-sky-600/15 dark:bg-sky-500/20 border-sky-600/45 dark:border-sky-400/50 text-slate-950 dark:text-white shadow-sm'
-                    : 'bg-transparent border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-900/[0.05] dark:hover:bg-white/[0.07] hover:border-slate-900/10 dark:hover:border-white/10 hover:text-slate-950 dark:hover:text-white'
+                    ? 'bg-[#2563EB]/14 dark:bg-[#60A5FA]/16 border-[#2563EB]/40 dark:border-[#60A5FA]/45 text-[var(--gd-ink)] shadow-sm'
+                    : 'bg-transparent border-transparent text-[var(--gd-muted)] hover:bg-[var(--gd-inner)] hover:border-[var(--gd-line)] hover:text-[var(--gd-ink)]'
                 }`}
               >
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                     active
-                      ? 'bg-sky-600/20 dark:bg-sky-400/25 text-sky-700 dark:text-sky-300'
-                      : 'bg-slate-900/[0.05] dark:bg-white/[0.05] text-slate-600 dark:text-slate-400'
+                      ? 'bg-[#2563EB]/20 dark:bg-[#60A5FA]/22 text-[#2563EB] dark:text-[#60A5FA]'
+                      : 'bg-[var(--gd-inner)] text-[var(--gd-muted)]'
                   }`}
                 >
                   <Icon className="w-4.5 h-4.5" />
@@ -181,7 +181,7 @@ export default function Sidebar({
                     <div className="text-sm font-semibold truncate">
                       {item.label}
                     </div>
-                    <div className="text-xs text-slate-600 dark:text-slate-400 truncate">
+                    <div className="text-xs text-[var(--gd-muted)] truncate">
                       {item.subtitle}
                     </div>
                   </div>
@@ -192,20 +192,20 @@ export default function Sidebar({
         </nav>
 
         {/* Bottom Progress, Theme Toggle & Return to Intro */}
-        <div className="pt-3 mt-3 border-t border-slate-900/10 dark:border-white/10 space-y-2.5">
+        <div className="pt-3 mt-3 border-t border-[var(--gd-line)] space-y-2.5">
           {!compact && (
-            <div className="rounded-2xl bg-slate-900/[0.04] dark:bg-white/[0.04] border border-slate-900/10 dark:border-white/10 p-3">
+            <div className="rounded-2xl bg-[var(--gd-inner)] border border-[var(--gd-line)] p-3">
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="text-slate-700 dark:text-slate-300 font-medium">
+                <span className="text-[var(--gd-muted)] font-medium">
                   Mashqlar natijasi
                 </span>
-                <span className="font-mono-tabular text-sky-700 dark:text-sky-300 font-semibold">
+                <span className="font-mono-tabular text-[#2563EB] dark:text-[#60A5FA] font-semibold">
                   {solvedCount}/{totalExercises}
                 </span>
               </div>
-              <div className="w-full h-1.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+              <div className="w-full h-1.5 rounded-full bg-[var(--gd-line)] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-sky-600 dark:bg-sky-400 transition-all duration-300"
+                  className="h-full rounded-full bg-[#2563EB] dark:bg-[#60A5FA] transition-all duration-300"
                   style={{ width: `${progressPct}%` }}
                 />
               </div>
@@ -224,9 +224,9 @@ export default function Sidebar({
             title={compact ? 'Kirish animatsiyasi' : undefined}
             className={`w-full flex items-center ${
               compact ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5 gap-2.5'
-            } rounded-xl bg-slate-900/[0.05] hover:bg-slate-900/[0.1] dark:bg-white/[0.05] dark:hover:bg-white/[0.11] border border-slate-900/10 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white text-xs font-medium transition-colors cursor-pointer`}
+            } rounded-xl bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] border border-[var(--gd-line)] text-[var(--gd-ink)] text-xs font-medium transition-colors cursor-pointer`}
           >
-            <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" />
+            <Sparkles className="w-4 h-4 text-[#B45309] dark:text-[#FBBF24] shrink-0" />
             {!compact && (
               <span className="truncate">Kirish animatsiyasiga qaytish</span>
             )}
@@ -238,7 +238,7 @@ export default function Sidebar({
             title={compact ? 'Chiqish' : undefined}
             className={`w-full flex items-center ${
               compact ? 'justify-center px-0 py-2.5' : 'px-3.5 py-2.5 gap-2.5'
-            } rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs font-medium transition-colors cursor-pointer`}
+            } rounded-xl bg-[#DC2626]/12 hover:bg-[#DC2626]/20 dark:bg-[#F87171]/14 dark:hover:bg-[#F87171]/22 border border-[#DC2626]/25 dark:border-[#F87171]/30 text-[#DC2626] dark:text-[#F87171] text-xs font-medium transition-colors cursor-pointer`}
           >
             <LogOut className="w-4 h-4 shrink-0" />
             {!compact && <span className="truncate">Tizimdan chiqish</span>}
@@ -263,7 +263,7 @@ export default function Sidebar({
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
-            className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/75"
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

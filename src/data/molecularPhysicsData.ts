@@ -45,7 +45,7 @@ export const LAB_EXPERIMENTS: {
     code: '04-tajriba',
     title: 'Maksvell-Bolsman tezlik taqsimoti',
     shortTitle: 'Tezlik taqsimoti',
-    subtitle: 'Yengil (He) va og‘ir (Ar) gazlar aralashmasida energiyaning teng taqsimlanishi',
+    subtitle: 'Yengil (He) va og‘ir (O₂) gazlar aralashmasida energiyaning teng taqsimlanishi',
     objective:
       'Bir xil haroratda yengil va og‘ir molekulalarning o‘rtacha kvadratik tezliklari nisbatini taqqoslang.',
   },

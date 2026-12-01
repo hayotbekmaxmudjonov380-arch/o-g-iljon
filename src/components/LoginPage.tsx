@@ -1,8 +1,13 @@
 import { FormEvent, useRef, useState } from 'react';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Menu, ShieldCheck, X } from 'lucide-react';
+import { isVerifiedTeacherEmail } from '../boshqaruv paneli/firebaseClient';
+import {
+  signInWithGoogleMonitoring,
+  syncSignedInStudentProfile,
+} from '../boshqaruv paneli/teacherService';
 
 interface LoginPageProps {
-  onLoginSuccess: (username: string) => void;
+  onLoginSuccess: (username: string, options?: { openTeacherPanel?: boolean }) => void;
 }
 
 const HERO_VIDEO_URL =
@@ -10,9 +15,10 @@ const HERO_VIDEO_URL =
 
 const NAV_ITEMS = [
   'Bosh sahifa',
-  '3D Laboratoriya',
+  '3D laboratoriya',
   'Nazariya',
-  'AI Yordamchi',
+  'Testlar',
+  'Kutubxona',
 ];
 
 function normalizeApostrophes(value: string): string {
@@ -22,14 +28,44 @@ function normalizeApostrophes(value: string): string {
 export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [helperMsg, setHelperMsg] = useState<string | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const usernameInputRef = useRef<HTMLInputElement | null>(null);
 
-  const focusLoginForm = () => {
+  const handleGoogleLogin = async () => {
+    setGoogleBusy(true);
+    setErrorMsg(null);
+    try {
+      const user = await signInWithGoogleMonitoring();
+      const isTeacher = isVerifiedTeacherEmail(user.email, user.emailVerified);
+      if (!isTeacher) {
+        await syncSignedInStudentProfile(user);
+      }
+      const displayLabel =
+        user.displayName || user.email?.split('@')[0] || 'Foydalanuvchi';
+      onLoginSuccess(displayLabel, { openTeacherPanel: isTeacher });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Google orqali kirishda xatolik yuz berdi.'
+      );
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
+  const focusLoginForm = (selectedNav?: string) => {
     setMobileMenuOpen(false);
+    if (selectedNav) {
+      setHelperMsg(
+        `«${selectedNav}» bo‘limidan foydalanish uchun avval hisobingizga kiring.`
+      );
+    }
     usernameInputRef.current?.focus();
   };
 
@@ -40,6 +76,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
     if (!cleanUser) {
       setErrorMsg('Iltimos, foydalanuvchi nomini kiriting.');
+      usernameInputRef.current?.focus();
       return;
     }
 
@@ -53,8 +90,8 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
   };
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-black font-geist flex flex-col">
-      {/* Fullscreen Looping Background Video positioned at 70% horizontal center */}
+    <div className="relative min-h-screen w-full overflow-x-hidden overflow-y-auto bg-[#060A14] font-geist flex flex-col">
+      {/* Fullscreen Looping Background Video + High-Contrast Scrim */}
       <video
         autoPlay
         muted
@@ -62,38 +99,39 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
         playsInline
         src={HERO_VIDEO_URL}
         aria-hidden="true"
-        className="absolute inset-0 h-full w-full object-cover object-[70%_center] pointer-events-none"
+        className="fixed inset-0 h-full w-full object-cover object-[70%_center] pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 pointer-events-none bg-gradient-to-r from-[#060A14]/88 via-[#060A14]/55 to-[#060A14]/35"
       />
 
       {/* Navbar (z-30) */}
-      <header className="relative z-30 shrink-0 flex items-center justify-between px-6 py-4 md:px-12 lg:px-16">
-        <div className="flex items-center gap-10">
+      <header className="relative z-30 shrink-0 flex items-center justify-between px-5 py-4 md:px-12 lg:px-16">
+        <div className="flex items-center gap-8 lg:gap-10">
           <button
             type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              focusLoginForm();
-            }}
-            aria-label="Bosh sahifa"
+            onClick={() => focusLoginForm()}
+            aria-label="FizLab 3D bosh sahifasi"
             className="bg-transparent border-0 p-0 cursor-pointer flex items-center transition-transform hover:scale-[1.03] active:scale-[0.97]"
           >
             <img
               src="/logo.png"
-              alt="FizLab 3D"
+              alt="FizLab 3D logotipi"
               className="h-9 sm:h-11 w-auto object-contain select-none"
             />
           </button>
 
           <nav
-            className="hidden md:flex items-center gap-7"
+            className="hidden md:flex items-center gap-6 lg:gap-7"
             aria-label="Asosiy bo‘limlar"
           >
             {NAV_ITEMS.map((item) => (
               <button
                 key={item}
                 type="button"
-                onClick={focusLoginForm}
-                className="text-sm text-white/80 hover:text-white transition-colors bg-transparent border-0 p-0 cursor-pointer"
+                onClick={() => focusLoginForm(item)}
+                className="text-sm font-medium text-slate-200/90 hover:text-white transition-colors bg-transparent border-0 p-0 cursor-pointer"
               >
                 {item}
               </button>
@@ -104,8 +142,8 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={focusLoginForm}
-            className="hidden md:inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2 text-sm font-medium text-black hover:scale-105 transition-transform cursor-pointer"
+            onClick={() => focusLoginForm()}
+            className="hidden md:inline-flex items-center gap-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
           >
             <span>Kirish</span>
             <ArrowRight size={15} aria-hidden="true" />
@@ -117,7 +155,7 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Menyuni yopish' : 'Menyuni ochish'}
             aria-expanded={mobileMenuOpen}
-            className="relative z-50 flex md:hidden h-10 w-10 items-center justify-center rounded-lg text-white active:scale-90 transition-transform cursor-pointer"
+            className="relative z-50 flex md:hidden h-10 w-10 items-center justify-center rounded-xl bg-slate-900/70 border border-white/15 text-white active:scale-90 transition-transform cursor-pointer"
           >
             <Menu
               size={22}
@@ -143,25 +181,25 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
       {/* Mobile Full-Screen Menu Overlay (z-20) */}
       <div
-        className={`fixed md:hidden inset-x-0 top-0 z-20 overflow-hidden bg-black/98 backdrop-blur-xl transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`fixed md:hidden inset-0 z-20 overflow-y-auto bg-[#060A14]/96 backdrop-blur-xl transition-all duration-400 ${
           mobileMenuOpen
-            ? 'h-screen opacity-100 pointer-events-auto'
-            : 'h-0 opacity-0 pointer-events-none'
+            ? 'opacity-100 pointer-events-auto'
+            : 'opacity-0 pointer-events-none'
         }`}
       >
         <div
-          className={`flex h-full flex-col justify-center px-8 gap-6 transition-all duration-500 delay-100 ${
+          className={`flex min-h-full flex-col justify-center px-8 py-20 gap-6 transition-all duration-400 ${
             mobileMenuOpen
               ? 'opacity-100 translate-y-0'
-              : 'opacity-0 translate-y-8'
+              : 'opacity-0 translate-y-6'
           }`}
         >
           {NAV_ITEMS.map((item) => (
             <button
               key={item}
               type="button"
-              onClick={focusLoginForm}
-              className="text-left text-3xl font-medium text-white/90 hover:text-white bg-transparent border-0 p-0 cursor-pointer transition-colors"
+              onClick={() => focusLoginForm(item)}
+              className="text-left text-2xl sm:text-3xl font-semibold text-slate-100 hover:text-[#60A5FA] bg-transparent border-0 p-0 cursor-pointer transition-colors"
             >
               {item}
             </button>
@@ -169,8 +207,8 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
           <div>
             <button
               type="button"
-              onClick={focusLoginForm}
-              className="mt-6 rounded-full bg-white px-8 py-3.5 text-base font-medium text-black hover:scale-105 transition-transform inline-flex items-center gap-2 cursor-pointer"
+              onClick={() => focusLoginForm()}
+              className="mt-4 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] px-8 py-3.5 text-base font-semibold text-white transition-all inline-flex items-center gap-2 cursor-pointer shadow-lg shadow-blue-600/30"
             >
               <span>Kirish</span>
               <ArrowRight size={16} aria-hidden="true" />
@@ -179,34 +217,38 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
         </div>
       </div>
 
-      {/* Hero Content (z-10): Fixed single-screen height, left-aligned transparent glass login card */}
-      <main className="relative z-10 flex-1 min-h-0 flex items-center px-6 pb-4 pt-1 md:px-12 lg:px-16">
-        <div className="w-full max-w-[390px]">
-          {/* Staggered Intro Heading */}
-          <div className="mb-3">
-            <p className="text-xs text-white/90 mb-1 animate-[fadeSlideUp_0.8s_ease_0.2s_both]">
-              Molekulyar fizika · 3D virtual laboratoriya
+      {/* Hero Content (z-10): Left-aligned optical glass login card */}
+      <main className="relative z-10 flex-1 flex items-center px-5 pb-6 pt-2 md:px-12 lg:px-16">
+        <div className="w-full max-w-[408px]">
+          <div className="mb-3.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#93C5FD] mb-1 animate-[fadeSlideUp_0.6s_ease_0.1s_both]">
+              Fizika ta’lim platformasi · 7–11-sinflar
             </p>
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-medium leading-[1.12] tracking-tight text-white animate-[fadeSlideUp_0.8s_ease_0.4s_both]">
-              Ilmiy kashfiyotlar olamiga kiring.
+            <h1 className="text-xl sm:text-2xl md:text-[28px] font-bold leading-[1.18] tracking-tight text-white animate-[fadeSlideUp_0.6s_ease_0.25s_both]">
+              Fizikani nazariya, tajriba va 3D modellar orqali o‘rganing.
             </h1>
           </div>
 
-          {/* Crystal-Clear Transparent Glass Login Card placed on the Left */}
-          <div className="fiz-login-card animate-[fadeSlideUp_0.8s_ease_0.6s_both]">
-            <form className="flex flex-col" onSubmit={handleSubmit}>
-              <p className="text-white font-medium text-[30px] sm:text-[34px] leading-tight mb-0.5">
-                Login
-              </p>
-              <p className="text-white font-normal text-[13px] sm:text-[14px] mb-3">
-                Login to your account
+          <div className="fiz-login-card animate-[fadeSlideUp_0.6s_ease_0.38s_both]">
+            <form className="flex flex-col" onSubmit={handleSubmit} noValidate>
+              <h2 className="text-white font-bold text-2xl sm:text-[28px] leading-tight mb-0.5">
+                Kirish
+              </h2>
+              <p className="text-slate-300 font-normal text-[13px] sm:text-[14px] mb-4">
+                Hisobingizga kiring
               </p>
 
               <div className="mb-3.5">
+                <label
+                  htmlFor="username"
+                  className="block text-xs font-semibold text-slate-200 mb-1.5"
+                >
+                  Foydalanuvchi nomi
+                </label>
                 <input
                   ref={usernameInputRef}
                   required
-                  placeholder="Username"
+                  placeholder="Masalan: Jasurbek_9A"
                   id="username"
                   name="username"
                   type="text"
@@ -221,26 +263,47 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
               </div>
 
               <div className="mb-3.5">
-                <input
-                  required
-                  placeholder="Password"
-                  name="password"
-                  id="password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (errorMsg) setErrorMsg(null);
-                  }}
-                  className="fiz-login-input"
-                />
+                <label
+                  htmlFor="password"
+                  className="block text-xs font-semibold text-slate-200 mb-1.5"
+                >
+                  Parol
+                </label>
+                <div className="relative">
+                  <input
+                    required
+                    placeholder="Maxsus parolni kiriting"
+                    name="password"
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    className="fiz-login-input pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+                    title={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 h-8 w-8 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff size={16} aria-hidden="true" />
+                    ) : (
+                      <Eye size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               </div>
 
               {errorMsg && (
                 <p
                   role="alert"
-                  className="text-[#fca5a5] text-[12px] mb-2.5 text-center"
+                  className="mb-3 rounded-xl border border-red-400/40 bg-red-500/15 px-3 py-2 text-red-200 text-xs font-medium text-center"
                 >
                   {errorMsg}
                 </p>
@@ -248,24 +311,38 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
 
               <button
                 type="submit"
-                className="w-full p-3.5 rounded-full bg-gradient-to-br from-[#2E9BFF] to-[#0050CC] hover:brightness-110 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.75),0_12px_26px_-8px_rgba(0,80,204,0.65)] text-white text-[15px] font-semibold cursor-pointer transition-all duration-300 active:scale-[0.98]"
+                className="w-full py-3.5 px-5 rounded-full border border-blue-400/40 bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] hover:brightness-110 shadow-[inset_0_1px_2px_rgba(255,255,255,0.28),0_12px_26px_-8px_rgba(37,99,235,0.65)] text-white text-[15px] font-semibold cursor-pointer transition-all duration-200 active:scale-[0.98]"
               >
-                Login
+                Kirish
               </button>
 
-              <div className="flex flex-col items-center mt-3.5 text-white text-[13px] sm:text-[14px] font-normal gap-1">
+              <button
+                type="button"
+                disabled={googleBusy}
+                onClick={handleGoogleLogin}
+                className="mt-2.5 w-full py-2.5 px-4 rounded-full border border-slate-300/25 bg-white/10 hover:bg-white/16 text-white text-xs font-semibold cursor-pointer transition-all duration-200 inline-flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <ShieldCheck size={15} className="text-[#60A5FA]" aria-hidden="true" />
+                <span>
+                  {googleBusy
+                    ? 'Google ulanmoqda…'
+                    : 'Google bilan kirish (Monitoring)'}
+                </span>
+              </button>
+
+              <div className="flex flex-col items-center mt-4 text-slate-200 text-[13px] font-normal gap-1.5">
                 <p>
-                  Don&apos;t have an account?{' '}
+                  Hisobingiz yo‘qmi?{' '}
                   <button
                     type="button"
                     onClick={() =>
                       setHelperMsg(
-                        'FizLab tizimiga istalgan Username va berilgan maxsus parol orqali kirishingiz mumkin.'
+                        'Ro‘yxatdan o‘tish uchun istalgan foydalanuvchi nomi va o‘qituvchi bergan maxsus parolni kiriting yoki Google hisobidan foydalaning.'
                       )
                     }
-                    className="text-[#0173ed] hover:text-[#3f95f2] bg-transparent border-0 p-0 cursor-pointer transition-colors duration-300"
+                    className="text-[#60A5FA] hover:text-[#93C5FD] font-semibold bg-transparent border-0 p-0 cursor-pointer transition-colors"
                   >
-                    Sign Up
+                    Ro‘yxatdan o‘tish
                   </button>
                 </p>
                 <p>
@@ -273,26 +350,29 @@ export default function LoginPage({ onLoginSuccess }: LoginPageProps) {
                     type="button"
                     onClick={() =>
                       setHelperMsg(
-                        'Kirish uchun o‘qituvchi tomonidan belgilangan maxsus paroldan foydalaning.'
+                        'Parolni tiklash uchun fan o‘qituvchisidan guruh parolini so‘rang yoki Google bilan kirish tugmasidan foydalaning.'
                       )
                     }
-                    className="text-[#0173ed] hover:text-[#3f95f2] bg-transparent border-0 p-0 cursor-pointer transition-colors duration-300"
+                    className="text-[#60A5FA] hover:text-[#93C5FD] font-semibold bg-transparent border-0 p-0 cursor-pointer transition-colors"
                   >
-                    Forgot password?
+                    Parolni tiklash
                   </button>
                 </p>
               </div>
 
               {helperMsg && (
-                <p className="mt-2.5 text-[11px] text-[#cbd5e1] leading-snug">
+                <p
+                  role="status"
+                  className="mt-3 rounded-xl border border-blue-400/30 bg-blue-500/15 px-3 py-2 text-[11.5px] text-blue-100 leading-snug text-center"
+                >
                   {helperMsg}
                 </p>
               )}
             </form>
           </div>
 
-          <p className="hidden sm:block mt-3 text-xs leading-relaxed text-white/60 max-w-sm animate-[fadeSlideUp_0.8s_ease_0.8s_both]">
-            3D simulyatorlar, nazariy mashg‘ulotlar va AI yordamchi bilan fizikani jonli o‘rganing.
+          <p className="hidden sm:block mt-3 text-xs leading-relaxed text-slate-300/80 max-w-sm animate-[fadeSlideUp_0.6s_ease_0.5s_both]">
+            Nazariya darslari, testlar, kutubxona va 3D laboratoriya orqali fizikani tizimli o‘zlashtiring.
           </p>
         </div>
       </main>

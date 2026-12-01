@@ -34,22 +34,22 @@ function FormulaCard({ formula }: { formula: PhysicsFormula }) {
   return (
     <div className="glass-panel rounded-3xl p-5 flex flex-col justify-between gap-4">
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span className="text-sky-700 dark:text-sky-300 font-medium">
+        <div className="flex items-center justify-between gap-2 text-xs text-[var(--gd-muted)]">
+          <span className="text-[#2563EB] dark:text-[#60A5FA] font-medium">
             {formula.categoryLabel}
           </span>
           <span>SI birliklar tizimi</span>
         </div>
 
-        <h3 className="font-display text-lg font-bold text-slate-950 dark:text-white leading-snug">
+        <h3 className="font-display text-lg font-bold text-[var(--gd-ink)] leading-snug">
           {formula.title}
         </h3>
 
-        <div className="rounded-2xl bg-white/80 dark:bg-[#070c18]/85 border border-sky-600/20 dark:border-sky-400/20 px-4 py-3.5 font-mono-tabular text-lg font-semibold text-sky-700 dark:text-sky-300 tracking-wide">
+        <div className="rounded-2xl bg-[var(--gd-inner)] border border-[#2563EB]/25 dark:border-[#60A5FA]/25 px-4 py-3.5 font-mono-tabular text-lg font-semibold text-[#2563EB] dark:text-[#60A5FA] tracking-wide">
           {formula.equation}
         </div>
 
-        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+        <p className="text-sm text-[var(--gd-muted)] leading-relaxed">
           {formula.description}
         </p>
 
@@ -58,15 +58,15 @@ function FormulaCard({ formula }: { formula: PhysicsFormula }) {
           {formula.variables.map((v) => (
             <div
               key={v.symbol}
-              className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300"
+              className="flex items-center justify-between gap-2 text-xs text-[var(--gd-muted)]"
             >
               <span>
-                <span className="font-mono-tabular font-semibold text-slate-950 dark:text-white">
+                <span className="font-mono-tabular font-semibold text-[var(--gd-ink)]">
                   {v.symbol}
                 </span>{' '}
                 — {v.name}
               </span>
-              <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+              <span className="font-mono-tabular text-[var(--gd-muted)]">
                 {v.unit}
               </span>
             </div>
@@ -75,35 +75,35 @@ function FormulaCard({ formula }: { formula: PhysicsFormula }) {
       </div>
 
       {/* Expandable Live Calculator */}
-      <div className="pt-2 border-t border-slate-900/10 dark:border-white/10">
+      <div className="pt-2 border-t border-[var(--gd-line)]">
         <button
           type="button"
           onClick={() => setCalcOpen((o) => !o)}
-          className="w-full flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-slate-900/[0.05] hover:bg-slate-900/[0.09] dark:bg-white/[0.05] dark:hover:bg-white/[0.1] border border-slate-900/10 dark:border-white/10 text-xs font-semibold text-slate-900 dark:text-slate-100 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-[var(--gd-inner)] hover:bg-[var(--gd-raised)] border border-[var(--gd-line)] text-xs font-semibold text-[var(--gd-ink)] transition-colors cursor-pointer"
         >
           <span className="inline-flex items-center gap-2">
-            <Calculator className="w-3.5 h-3.5 text-sky-700 dark:text-sky-400" />
+            <Calculator className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#60A5FA]" />
             <span>Interaktiv hisoblagich</span>
           </span>
           {calcOpen ? (
-            <ChevronUp className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            <ChevronUp className="w-4 h-4 text-[var(--gd-muted)]" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+            <ChevronDown className="w-4 h-4 text-[var(--gd-muted)]" />
           )}
         </button>
 
         {calcOpen && (
-          <div className="mt-3 space-y-3 rounded-2xl bg-slate-900/[0.03] dark:bg-white/[0.03] border border-slate-900/10 dark:border-white/10 p-3.5">
+          <div className="mt-3 space-y-3 rounded-2xl bg-[var(--gd-inner)] border border-[var(--gd-line)] p-3.5">
             {formula.variables.map((v) => (
               <div key={v.symbol} className="space-y-1">
                 <div className="flex items-center justify-between text-xs">
                   <label
                     htmlFor={`${formula.id}-${v.symbol}`}
-                    className="text-slate-700 dark:text-slate-300 font-medium"
+                    className="text-[var(--gd-muted)] font-medium"
                   >
                     {v.symbol} ({v.name})
                   </label>
-                  <span className="font-mono-tabular text-slate-500 dark:text-slate-400">
+                  <span className="font-mono-tabular text-[var(--gd-muted)]">
                     {v.unit}
                   </span>
                 </div>
@@ -113,19 +113,19 @@ function FormulaCard({ formula }: { formula: PhysicsFormula }) {
                   step={v.step ?? 'any'}
                   value={values[v.symbol]}
                   onChange={(e) => handleChange(v.symbol, e.target.value)}
-                  className="w-full rounded-xl bg-white/90 dark:bg-[#070c18]/90 border border-slate-900/15 dark:border-white/15 px-3 py-2 text-sm font-mono-tabular text-slate-950 dark:text-white focus:outline-none focus:border-sky-600 dark:focus:border-sky-400"
+                  className="w-full rounded-xl bg-[var(--gd-card)] border border-[var(--gd-rim)] px-3 py-2 text-sm font-mono-tabular text-[var(--gd-ink)] focus:outline-none focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
                 />
               </div>
             ))}
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-900/10 dark:border-white/10">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--gd-line)]">
               <div>
-                <div className="text-[11px] text-slate-600 dark:text-slate-400">
+                <div className="text-[11px] text-[var(--gd-muted)]">
                   {formula.resultName}
                 </div>
-                <div className="font-mono-tabular text-xl font-bold text-amber-700 dark:text-amber-300">
+                <div className="font-mono-tabular text-xl font-bold text-[#B45309] dark:text-[#FBBF24]">
                   {formula.resultSymbol} = {formula.formatResult(result)}{' '}
-                  <span className="text-xs font-normal text-slate-600 dark:text-slate-400">
+                  <span className="text-xs font-normal text-[var(--gd-muted)]">
                     {formula.resultUnit}
                   </span>
                 </div>
@@ -135,7 +135,7 @@ function FormulaCard({ formula }: { formula: PhysicsFormula }) {
                 type="button"
                 onClick={() => setValues(initialValues)}
                 title="Standart qiymatlarga qaytarish"
-                className="p-2 rounded-xl bg-slate-900/[0.06] hover:bg-slate-900/[0.12] dark:bg-white/[0.06] dark:hover:bg-white/[0.12] border border-slate-900/10 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white cursor-pointer"
+                className="p-2 rounded-xl bg-[var(--gd-card)] hover:bg-[var(--gd-raised)] border border-[var(--gd-line)] text-[var(--gd-muted)] hover:text-[var(--gd-ink)] cursor-pointer transition-colors"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -170,22 +170,22 @@ export default function FormulasView() {
       <div className="max-w-6xl mx-auto space-y-6">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="text-xs font-medium text-sky-700 dark:text-sky-300 mb-1.5">
+            <div className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] mb-1.5">
               Formulalar to‘plami · Molekulyar fizika
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white tracking-tight">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[var(--gd-ink)] tracking-tight">
               Tenglamalar va tezkor hisoblagich
             </h1>
           </div>
 
-          <div className="text-xs font-mono-tabular text-slate-600 dark:text-slate-400">
+          <div className="text-xs font-mono-tabular text-[var(--gd-muted)]">
             R = 8.314 J/(mol·K) · Nₐ = 6.022×10²³ mol⁻¹
           </div>
         </header>
 
         {/* Filter Tabs + Search Row */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-2xl glass-panel-subtle">
+          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-full glass-panel-subtle">
             {CATEGORIES.map((c) => {
               const active = category === c.id;
               return (
@@ -193,10 +193,10 @@ export default function FormulasView() {
                   key={c.id}
                   type="button"
                   onClick={() => setCategory(c.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-sky-600 dark:bg-sky-500 text-white dark:text-slate-950'
-                      : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-900/[0.06] dark:hover:bg-white/[0.06]'
+                      ? 'bg-[var(--gd-primary)] text-[var(--gd-primary-ink)]'
+                      : 'text-[var(--gd-muted)] hover:text-[var(--gd-ink)] hover:bg-[var(--gd-inner)]'
                   }`}
                 >
                   {c.label}
@@ -206,20 +206,21 @@ export default function FormulasView() {
           </div>
 
           <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[var(--gd-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Formula qidirish..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-2xl glass-panel-subtle text-sm text-slate-950 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-sky-600 dark:focus:border-sky-400"
+              aria-label="Formula qidirish"
+              className="w-full pl-10 pr-4 py-2.5 rounded-full glass-panel-subtle text-sm text-[var(--gd-ink)] placeholder:text-[var(--gd-muted)] focus:outline-none focus:border-[#2563EB] dark:focus:border-[#60A5FA]"
             />
           </div>
         </div>
 
         {/* Formulas Grid */}
         {filtered.length === 0 ? (
-          <div className="glass-panel rounded-3xl p-10 text-center text-slate-600 dark:text-slate-400 text-sm">
+          <div className="glass-panel rounded-3xl p-10 text-center text-[var(--gd-muted)] text-sm">
             Qidiruv bo‘yicha mos formula topilmadi.
           </div>
         ) : (

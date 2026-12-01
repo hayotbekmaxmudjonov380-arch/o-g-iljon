@@ -1,4 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import TeacherDashboard from './boshqaruv paneli/TeacherDashboard';
+import { auth, isVerifiedTeacherEmail } from './boshqaruv paneli/firebaseClient';
+import {
+  signOutFirebaseMonitoring,
+  syncSignedInStudentProfile,
+} from './boshqaruv paneli/teacherService';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import ExercisesView from './components/ExercisesView';
 import FormulasView from './components/FormulasView';
@@ -17,9 +24,9 @@ export default function App() {
   const [theme, setTheme] = useState<FizLabTheme>(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === 'light' || saved === 'dark' ? saved : 'dark';
+      return saved === 'light' || saved === 'dark' ? saved : 'light';
     } catch {
-      return 'dark';
+      return 'light';
     }
   });
 
@@ -50,8 +57,22 @@ export default function App() {
   });
 
   useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (user && user.emailVerified) {
+        const label = user.displayName || user.email?.split('@')[0] || 'Foydalanuvchi';
+        setAuthUser((prev) => prev ?? label);
+        if (!isVerifiedTeacherEmail(user.email, user.emailVerified)) {
+          void syncSignedInStudentProfile(user).catch(() => {});
+        }
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
+    root.dataset.theme = theme;
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
@@ -91,21 +112,31 @@ export default function App() {
     setSolvedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   }, []);
 
-  const handleLoginSuccess = useCallback((user: string) => {
-    setAuthUser(user);
-    setAiFullScreen(false);
-    setShowIntro(true);
-    try {
-      sessionStorage.setItem(AUTH_STORAGE_KEY, user);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  const handleLoginSuccess = useCallback(
+    (user: string, options?: { openTeacherPanel?: boolean }) => {
+      setAuthUser(user);
+      setAiFullScreen(false);
+      if (options?.openTeacherPanel) {
+        setActiveSection('boshqaruv');
+        setShowIntro(false);
+      } else {
+        setShowIntro(true);
+      }
+      try {
+        sessionStorage.setItem(AUTH_STORAGE_KEY, user);
+      } catch {
+        // Ignore storage errors
+      }
+    },
+    []
+  );
 
   const handleLogout = useCallback(() => {
     setAuthUser(null);
     setAiFullScreen(false);
     setShowIntro(true);
+    setActiveSection('laboratoriya');
+    void signOutFirebaseMonitoring().catch(() => {});
     try {
       sessionStorage.removeItem(AUTH_STORAGE_KEY);
     } catch {
@@ -133,81 +164,71 @@ export default function App() {
     );
   }
 
+  const isEdgeToEdgeAi = aiFullScreen && activeSection === 'laboratoriya';
+
   return (
     <AppErrorBoundary>
-      <div className="relative h-screen w-full overflow-hidden bg-[#DCEBF5] dark:bg-[#050A1C] text-[#0B132B] dark:text-[#F1F7FF] transition-colors duration-300">
-      {/* Nimbus Tidepool Caustic Backdrop Light Orbs */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
+        data-theme={theme}
+        className="gd-app relative h-screen w-full overflow-hidden bg-[#F4F7FB] dark:bg-[#0B1220] text-[#0F172A] dark:text-[#F8FAFC] transition-colors duration-300"
       >
+        {/* Spatial Workspace Container */}
         <div
-          className="absolute -top-40 -left-28 w-[640px] h-[640px] rounded-full opacity-75 dark:opacity-55"
-          style={{
-            background:
-              theme === 'dark'
-                ? 'radial-gradient(circle, rgba(46,155,255,0.28) 0%, rgba(22,36,74,0.12) 45%, rgba(5,10,28,0) 72%)'
-                : 'radial-gradient(circle, rgba(46,155,255,0.28) 0%, rgba(185,220,248,0.16) 45%, rgba(220,235,245,0) 72%)',
-          }}
-        />
-        <div
-          className="absolute -bottom-44 -right-12 w-[680px] h-[680px] rounded-full opacity-70 dark:opacity-50"
-          style={{
-            background:
-              theme === 'dark'
-                ? 'radial-gradient(circle, rgba(0,162,255,0.22) 0%, rgba(0,80,204,0.12) 45%, rgba(5,10,28,0) 72%)'
-                : 'radial-gradient(circle, rgba(0,162,255,0.22) 0%, rgba(238,247,255,0.2) 45%, rgba(220,235,245,0) 72%)',
-          }}
-        />
-      </div>
-
-      {/* Full-Width Workspace Frame (Edge-to-edge when AI view is active) */}
-      <div
-        className={`relative z-10 flex h-full w-full ${
-          aiFullScreen && activeSection === 'laboratoriya'
-            ? 'p-0'
-            : 'p-2.5 sm:p-4'
-        }`}
-      >
-        <main
-          className={`flex-1 min-w-0 min-h-0 overflow-hidden ${
-            aiFullScreen && activeSection === 'laboratoriya'
-              ? 'rounded-none'
-              : 'rounded-3xl'
-          } ${activeSection === 'laboratoriya' ? '' : 'glass-panel-subtle'}`}
+          className={`relative z-10 flex h-full w-full ${
+            isEdgeToEdgeAi ? 'p-0' : 'p-2 sm:p-4 lg:py-5 lg:px-10'
+          }`}
         >
-          {activeSection === 'nazariya' && (
-            <TheoryView onOpenLab={handleOpenLabFromTheory} />
-          )}
-          {activeSection === 'formulalar' && <FormulasView />}
-          {activeSection === 'mashqlar' && (
-            <ExercisesView
-              solvedIds={solvedIds}
-              onMarkSolved={handleMarkSolved}
-              onResetProgress={() => setSolvedIds([])}
-            />
-          )}
-          {activeSection === 'kutubxona' && (
-            <div className="h-full overflow-y-auto p-3 sm:p-5">
-              <LibraryView
-                onBackToSections={() => setActiveSection('laboratoriya')}
+          <main
+            className={`flex-1 min-w-0 min-h-0 ${
+              isEdgeToEdgeAi ? 'rounded-none overflow-hidden' : 'rounded-[34px] overflow-visible'
+            } ${
+              activeSection === 'laboratoriya' || activeSection === 'boshqaruv'
+                ? ''
+                : 'glass-panel-subtle overflow-hidden'
+            }`}
+          >
+            {activeSection === 'nazariya' && (
+              <TheoryView onOpenLab={handleOpenLabFromTheory} />
+            )}
+            {activeSection === 'formulalar' && <FormulasView />}
+            {activeSection === 'mashqlar' && (
+              <ExercisesView
+                solvedIds={solvedIds}
+                onMarkSolved={handleMarkSolved}
+                onResetProgress={() => setSolvedIds([])}
               />
-            </div>
-          )}
-          {activeSection === 'laboratoriya' && (
-            <LaboratoriesView
-              activeLab={activeLab}
-              onSelectLab={setActiveLab}
-              theme={theme}
-              onToggleTheme={toggleTheme}
-              onLogout={handleLogout}
-              viewMode={labViewMode}
-              onChangeViewMode={setLabViewMode}
-              onAiModeChange={setAiFullScreen}
-            />
-          )}
-        </main>
-      </div>
+            )}
+            {activeSection === 'kutubxona' && (
+              <div className="h-full overflow-y-auto p-3 sm:p-5">
+                <LibraryView
+                  onBackToSections={() => setActiveSection('laboratoriya')}
+                />
+              </div>
+            )}
+            {activeSection === 'boshqaruv' && (
+              <TeacherDashboard
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onSwitchToStudentWorkspace={() => setActiveSection('laboratoriya')}
+                onLogout={handleLogout}
+                onGoHome={() => setShowIntro(true)}
+              />
+            )}
+            {activeSection === 'laboratoriya' && (
+              <LaboratoriesView
+                activeLab={activeLab}
+                onSelectLab={setActiveLab}
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onLogout={handleLogout}
+                viewMode={labViewMode}
+                onChangeViewMode={setLabViewMode}
+                onAiModeChange={setAiFullScreen}
+                onOpenTeacherPanel={() => setActiveSection('boshqaruv')}
+              />
+            )}
+          </main>
+        </div>
       </div>
     </AppErrorBoundary>
   );

@@ -36,8 +36,8 @@ function renderFigureCard(
       key={key}
       className={
         isAside
-          ? `w-full ${getAsideWidthClass(block.size)} rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/95 dark:bg-slate-900/75 p-2.5 flex flex-col items-center gap-2 shadow-sm`
-          : 'my-2 rounded-2xl border border-slate-900/10 dark:border-white/10 bg-white/95 dark:bg-slate-900/60 p-3 sm:p-4 flex flex-col items-center gap-2.5'
+          ? `w-full ${getAsideWidthClass(block.size)} rounded-2xl border border-[var(--gd-line)] bg-[var(--gd-raised)] p-2.5 flex flex-col items-center gap-2 shadow-sm`
+          : 'my-2 rounded-2xl border border-[var(--gd-line)] bg-[var(--gd-raised)] p-3 sm:p-4 flex flex-col items-center gap-2.5'
       }
     >
       <div
@@ -53,7 +53,7 @@ function renderFigureCard(
           className={`${imgMaxHeightClass} w-auto max-w-full object-contain rounded-lg`}
         />
       </div>
-      <figcaption className="text-xs leading-snug font-medium text-slate-600 dark:text-slate-300 text-center px-1">
+      <figcaption className="text-xs leading-snug font-medium text-[var(--gd-muted)] text-center px-1">
         {block.caption}
       </figcaption>
     </figure>
@@ -66,7 +66,7 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
       return (
         <h3
           key={key}
-          className="font-display text-base sm:text-[17px] font-bold text-sky-700 dark:text-sky-300 pt-2 first:pt-0 border-b border-sky-900/10 dark:border-sky-300/15 pb-1.5"
+          className="font-display text-base sm:text-[17px] font-bold text-[#2563EB] dark:text-[#60A5FA] pt-2 first:pt-0 border-b border-[var(--gd-line)] pb-1.5"
         >
           {block.text}
         </h3>
@@ -76,7 +76,7 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
       return (
         <p
           key={key}
-          className="text-slate-700 dark:text-slate-200/90 leading-[1.72] whitespace-pre-line"
+          className="text-[var(--gd-ink)]/90 leading-[1.72] whitespace-pre-line"
         >
           {block.text}
         </p>
@@ -86,12 +86,12 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
       return (
         <div
           key={key}
-          className="rounded-2xl border border-sky-500/30 bg-sky-500/[0.07] dark:bg-sky-400/[0.08] px-4 py-3.5 flex items-start gap-3"
+          className="rounded-2xl border border-[#2563EB]/30 bg-[#2563EB]/[0.08] dark:border-[#60A5FA]/30 dark:bg-[#60A5FA]/[0.09] px-4 py-3.5 flex items-start gap-3"
         >
-          <span className="mt-0.5 shrink-0 w-7 h-7 rounded-xl bg-sky-500/15 text-sky-700 dark:text-sky-300 flex items-center justify-center">
+          <span className="mt-0.5 shrink-0 w-7 h-7 rounded-xl bg-[#2563EB]/15 text-[#2563EB] dark:bg-[#60A5FA]/18 dark:text-[#60A5FA] flex items-center justify-center">
             <Info size={16} strokeWidth={2.1} aria-hidden="true" />
           </span>
-          <p className="font-medium text-slate-900 dark:text-sky-50 leading-relaxed">
+          <p className="font-medium text-[var(--gd-ink)] leading-relaxed">
             {block.text}
           </p>
         </div>
@@ -104,7 +104,7 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
       return (
         <div key={key} className="space-y-2">
           {block.intro && (
-            <p className="text-slate-700 dark:text-slate-200/90 leading-[1.72]">
+            <p className="text-[var(--gd-ink)]/90 leading-[1.72]">
               {block.intro}
             </p>
           )}
@@ -112,9 +112,9 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
             {block.items.map((item, idx) => (
               <li
                 key={idx}
-                className="flex items-start gap-2.5 text-slate-700 dark:text-slate-200/90 leading-relaxed"
+                className="flex items-start gap-2.5 text-[var(--gd-ink)]/90 leading-relaxed"
               >
-                <span className="font-mono-tabular font-semibold text-sky-700 dark:text-sky-300 shrink-0">
+                <span className="font-mono-tabular font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">
                   {idx + 1})
                 </span>
                 <span>{item}</span>
@@ -128,13 +128,13 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
       return (
         <div
           key={key}
-          className="rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] dark:bg-amber-400/[0.07] px-4 py-3.5 space-y-2"
+          className="rounded-2xl border border-[#B45309]/28 bg-[#B45309]/[0.07] dark:border-[#FBBF24]/28 dark:bg-[#FBBF24]/[0.08] px-4 py-3.5 space-y-2"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#B45309] dark:text-[#FBBF24]">
             <KeyRound size={14} strokeWidth={2} aria-hidden="true" />
             <span>Tayanch tushunchalar</span>
           </div>
-          <p className="text-sm text-slate-800 dark:text-slate-100 leading-relaxed">
+          <p className="text-sm text-[var(--gd-ink)] leading-relaxed">
             {block.terms.join(', ')}.
           </p>
         </div>
@@ -145,9 +145,9 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
         <section
           key={key}
           aria-label={block.title ?? 'Savol va topshiriqlar'}
-          className="rounded-2xl border border-slate-900/10 dark:border-white/10 bg-slate-900/[0.03] dark:bg-white/[0.03] px-4 py-3.5 space-y-2.5"
+          className="rounded-2xl border border-[var(--gd-line)] bg-[var(--gd-inner)] px-4 py-3.5 space-y-2.5"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-sky-700 dark:text-sky-300">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
             <HelpCircle size={14} strokeWidth={2} aria-hidden="true" />
             <span>{block.title ?? 'Savol va topshiriqlar'}</span>
           </div>
@@ -155,9 +155,9 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
             {block.items.map((q, idx) => (
               <li
                 key={idx}
-                className="flex items-start gap-2.5 text-sm sm:text-[15px] text-slate-800 dark:text-slate-100 leading-relaxed"
+                className="flex items-start gap-2.5 text-sm sm:text-[15px] text-[var(--gd-ink)] leading-relaxed"
               >
-                <span className="font-mono-tabular font-semibold text-sky-700 dark:text-sky-300 shrink-0">
+                <span className="font-mono-tabular font-semibold text-[#2563EB] dark:text-[#60A5FA] shrink-0">
                   {idx + 1}.
                 </span>
                 <span>{q}</span>
@@ -172,16 +172,16 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
         <section
           key={key}
           aria-label={block.title ?? 'Masala yechish namunasi'}
-          className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.05] dark:bg-emerald-400/[0.06] p-4 space-y-3"
+          className="rounded-2xl border border-[#2563EB]/28 bg-[#2563EB]/[0.06] dark:border-[#60A5FA]/28 dark:bg-[#60A5FA]/[0.07] p-4 space-y-3"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
             <BookMarked size={14} strokeWidth={2} aria-hidden="true" />
             <span>{block.title ?? 'Masala namunasi'}</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <div className="space-y-2 border-b md:border-b-0 md:border-r border-emerald-900/10 dark:border-emerald-200/10 pb-2 md:pb-0 md:pr-3">
+            <div className="space-y-2 border-b md:border-b-0 md:border-r border-[var(--gd-line)] pb-2 md:pb-0 md:pr-3">
               <div>
-                <div className="font-semibold text-slate-900 dark:text-slate-100">
+                <div className="font-semibold text-[var(--gd-ink)]">
                   Berilgan:
                 </div>
                 {block.given.map((line, i) => (
@@ -190,8 +190,8 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
                   </div>
                 ))}
               </div>
-              <div className="pt-1 border-t border-emerald-900/10 dark:border-emerald-200/10">
-                <div className="font-semibold text-slate-900 dark:text-slate-100">
+              <div className="pt-1 border-t border-[var(--gd-line)]">
+                <div className="font-semibold text-[var(--gd-ink)]">
                   Topish kerak:
                 </div>
                 {block.find.map((line, i) => (
@@ -202,8 +202,8 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
               </div>
             </div>
 
-            <div className="border-b md:border-b-0 md:border-r border-emerald-900/10 dark:border-emerald-200/10 pb-2 md:pb-0 md:pr-3">
-              <div className="font-semibold text-slate-900 dark:text-slate-100">
+            <div className="border-b md:border-b-0 md:border-r border-[var(--gd-line)] pb-2 md:pb-0 md:pr-3">
+              <div className="font-semibold text-[var(--gd-ink)]">
                 Formula:
               </div>
               {block.formula.map((line, i) => (
@@ -215,7 +215,7 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
 
             <div className="space-y-2">
               <div>
-                <div className="font-semibold text-slate-900 dark:text-slate-100">
+                <div className="font-semibold text-[var(--gd-ink)]">
                   Yechilishi:
                 </div>
                 {block.solution.map((line, i) => (
@@ -224,7 +224,7 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
                   </div>
                 ))}
               </div>
-              <div className="pt-1 border-t border-emerald-900/10 dark:border-emerald-200/10 font-semibold text-emerald-800 dark:text-emerald-300">
+              <div className="pt-1 border-t border-[var(--gd-line)] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                 Javob: <span className="font-mono-tabular">{block.answer}</span>
               </div>
             </div>
@@ -238,7 +238,7 @@ export default function TopicContent({ blocks }: TopicContentProps) {
   const layoutItems = buildTheoryLayout(blocks);
 
   return (
-    <article className="tracking-normal space-y-4 text-[15px] leading-relaxed text-slate-800 dark:text-slate-100/90">
+    <article className="tracking-normal space-y-4 text-[15px] leading-relaxed text-[var(--gd-ink)]/90">
       {layoutItems.map((item) => {
         if (item.kind === 'block') {
           return renderTheoryBlock(item.entry.block, item.entry.index);

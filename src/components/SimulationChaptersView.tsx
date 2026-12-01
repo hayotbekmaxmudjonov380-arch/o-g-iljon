@@ -3,9 +3,12 @@ import {
   ArrowLeft,
   Box,
   ChevronRight,
+  HelpCircle,
+  Loader2,
   Pause,
   Play,
   RotateCcw,
+  X,
 } from 'lucide-react';
 import type { FizLabTheme } from '../types/fizlab';
 import {
@@ -27,7 +30,7 @@ export default function SimulationChaptersView({
   selectedChapterId,
   onSelectChapterId,
   onBackToSections,
-  theme = 'dark',
+  theme = 'light',
 }: SimulationChaptersViewProps) {
   const activeChapter = getSimulationChapterById(selectedChapterId);
 
@@ -36,7 +39,9 @@ export default function SimulationChaptersView({
   const [paramB, setParamB] = useState<number>(4.0);
   const [paused, setPaused] = useState<boolean>(false);
   const [camPreset, setCamPreset] = useState<ChapterCameraPreset>('overview');
-  const [contextLost, setContextLost] = useState<boolean>(false);
+  const [simStatus, setSimStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [engineNonce, setEngineNonce] = useState<number>(0);
+  const [showHelp, setShowHelp] = useState<boolean>(false);
 
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<ChapterSimulationEngine | null>(null);
@@ -45,7 +50,6 @@ export default function SimulationChaptersView({
     ? activeChapter.scenarios[scenarioIndex] ?? activeChapter.scenarios[0]
     : null;
 
-  // Reset scenario and slider defaults cleanly whenever entering a new chapter
   useEffect(() => {
     if (!activeChapter) return;
     const first = activeChapter.scenarios[0];
@@ -54,7 +58,8 @@ export default function SimulationChaptersView({
     setParamB(first.paramB.defaultValue);
     setPaused(false);
     setCamPreset('overview');
-    setContextLost(false);
+    setSimStatus('loading');
+    setShowHelp(false);
   }, [activeChapter]);
 
   const handleSelectScenario = (idx: 0 | 1 | 2) => {
@@ -67,48 +72,65 @@ export default function SimulationChaptersView({
     setCamPreset('overview');
   };
 
-  // Mount WebGL 3D engine once per activeChapter
+  // Mount WebGL 3D engine once per activeChapter or retry
   useEffect(() => {
     if (!activeChapter) return;
     const container = mountRef.current;
     if (!container) return;
 
+    setSimStatus('loading');
     const first = activeChapter.scenarios[0];
-    const engine = new ChapterSimulationEngine(
-      container,
-      {
-        chapterId: activeChapter.id,
-        scenarioId: first.id,
-        paramA: first.paramA.defaultValue,
-        paramB: first.paramB.defaultValue,
-        paused: false,
-      },
-      theme
-    );
-    engineRef.current = engine;
+    let engine: ChapterSimulationEngine | null = null;
+    try {
+      engine = new ChapterSimulationEngine(
+        container,
+        {
+          chapterId: activeChapter.id,
+          scenarioId: first.id,
+          paramA: first.paramA.defaultValue,
+          paramB: first.paramB.defaultValue,
+          paused: false,
+        },
+        theme
+      );
+      engineRef.current = engine;
+    } catch {
+      setSimStatus('error');
+      return;
+    }
 
     const canvas = container.querySelector('canvas');
-    const onLost = (e: Event) => {
-      e.preventDefault();
-      setContextLost(true);
-    };
-    const onRestored = () => {
-      setContextLost(false);
-    };
-    canvas?.addEventListener('webglcontextlost', onLost);
-    canvas?.addEventListener('webglcontextrestored', onRestored);
-
-    return () => {
-      canvas?.removeEventListener('webglcontextlost', onLost);
-      canvas?.removeEventListener('webglcontextrestored', onRestored);
+    if (!canvas) {
+      setSimStatus('error');
       engine.dispose();
       engineRef.current = null;
-    };
-    // Intentionally recreate engine only when switching chapters
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeChapter?.id]);
+      return;
+    }
 
-  // Push scenario & parameter updates without destroying the WebGL context
+    const rafId = window.requestAnimationFrame(() => {
+      setSimStatus('ready');
+    });
+
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      setSimStatus('error');
+    };
+    const onRestored = () => {
+      setSimStatus('ready');
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+      engine?.dispose();
+      engineRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChapter?.id, engineNonce]);
+
   useEffect(() => {
     if (!activeChapter || !activeScenario) return;
     engineRef.current?.updateParams({
@@ -120,7 +142,6 @@ export default function SimulationChaptersView({
     });
   }, [activeChapter, activeScenario, paramA, paramB, paused]);
 
-  // Keep 3D studio scene synchronized with Light/Dark theme toggle
   useEffect(() => {
     engineRef.current?.setTheme(theme);
   }, [theme]);
@@ -162,7 +183,7 @@ export default function SimulationChaptersView({
                 {activeChapter.roman}
               </span>
               <div className="min-w-0">
-                <div className="text-xs font-mono-tabular text-sky-700/85 dark:text-sky-300/85">
+                <div className="text-xs font-mono-tabular text-[#2563EB] dark:text-[#60A5FA]">
                   {activeChapter.shortLabel} · {activeChapter.sectionRange}
                 </div>
                 <h2 className="fizlab-neo-heading text-base sm:text-lg leading-snug">
@@ -201,23 +222,46 @@ export default function SimulationChaptersView({
             ))}
           </div>
 
-          {/* Isolated Three.js 3D Canvas Viewport */}
-          <div className="relative w-full h-[360px] sm:h-[440px] rounded-2xl overflow-hidden border border-white/50 dark:border-white/14 bg-[#DCEBF5] dark:bg-[#050A1C]">
+          {/* Dark Studio Three.js 3D Canvas Viewport (Preserved dark backdrop in Light & Dark modes) */}
+          <div className="fizlab-3d-stage relative w-full h-[360px] sm:h-[440px] rounded-2xl overflow-hidden border border-slate-700/80 bg-[#060A14]">
             <div
               ref={mountRef}
               className="w-full h-full cursor-grab active:cursor-grabbing"
-              aria-label={`${activeScenario.title} — 3D simulyatsiya sahnasi`}
+              aria-label={`${activeScenario.title} — 3D laboratoriya sahnasi`}
             />
 
-            {contextLost && (
-              <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#DCEBF5]/90 dark:bg-[#050A1C]/90 p-5 text-center">
-                <div className="glass-hud rounded-xl p-5 max-w-sm space-y-1.5">
-                  <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    3D grafik konteksti to‘xtatildi
+            {simStatus === 'loading' && (
+              <div
+                role="status"
+                className="absolute inset-0 z-20 flex items-center justify-center bg-[#060A14]/90 p-5 text-center"
+              >
+                <div className="flex flex-col items-center gap-2.5">
+                  <Loader2 size={24} className="animate-spin text-[#60A5FA]" aria-hidden="true" />
+                  <span className="text-sm font-semibold text-white">Yuklanmoqda…</span>
+                  <span className="text-xs text-slate-300">
+                    3D laboratoriya sahnasi ishga tushirilmoqda
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {simStatus === 'error' && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#060A14]/94 p-5 text-center">
+                <div className="rounded-2xl border border-slate-700 bg-[#0F172A] p-5 max-w-sm space-y-3 shadow-2xl">
+                  <div className="text-sm font-semibold text-white">
+                    3D sahnani yuklab bo‘lmadi
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-400">
-                    Brauzer WebGL resursni tiklamoqda. Zarurat bo‘lsa qayta yuklang.
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Brauzer WebGL grafik konteksti to‘xtatildi yoki qo‘llab-quvvatlanmadi.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => setEngineNonce((n) => n + 1)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold cursor-pointer transition-colors"
+                  >
+                    <RotateCcw size={13} aria-hidden="true" />
+                    <span>Qayta urinish</span>
+                  </button>
                 </div>
               </div>
             )}
@@ -225,21 +269,23 @@ export default function SimulationChaptersView({
             {/* Top-left scenario title & formula (desktop overlay) */}
             <div className="pointer-events-none hidden sm:block absolute top-3 left-3 max-w-md z-10">
               <div className="glass-hud rounded-xl px-3 py-2">
-                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                <div className="text-xs font-semibold text-white leading-snug">
                   {activeScenario.index}. {activeScenario.title}
                 </div>
-                <div className="text-[11px] font-mono-tabular text-sky-700 dark:text-sky-300 mt-0.5">
+                <div className="text-[11px] font-mono-tabular text-[#60A5FA] mt-0.5">
                   {activeScenario.formula}
                 </div>
               </div>
             </div>
 
-            {/* Top-right camera & transport controls (no backdrop-blur over WebGL) */}
+            {/* Top-right camera, transport & help controls */}
             <div className="absolute top-3 right-3 z-10 hidden sm:flex items-center gap-1.5">
               <button
                 type="button"
                 aria-pressed={camPreset === 'overview'}
                 onClick={() => handleCameraPreset('overview')}
+                title="Umumiy kamera rakursi"
+                aria-label="Umumiy kamera rakursi"
                 className="fizlab-sim-ctrl"
               >
                 Umumiy
@@ -248,6 +294,8 @@ export default function SimulationChaptersView({
                 type="button"
                 aria-pressed={camPreset === 'closeup'}
                 onClick={() => handleCameraPreset('closeup')}
+                title="Yaqin kamera rakursi"
+                aria-label="Yaqin kamera rakursi"
                 className="fizlab-sim-ctrl"
               >
                 Yaqin
@@ -256,6 +304,8 @@ export default function SimulationChaptersView({
                 type="button"
                 aria-pressed={camPreset === 'top'}
                 onClick={() => handleCameraPreset('top')}
+                title="Yuqoridan kamera rakursi"
+                aria-label="Yuqoridan kamera rakursi"
                 className="fizlab-sim-ctrl"
               >
                 Yuqori
@@ -263,7 +313,8 @@ export default function SimulationChaptersView({
               <button
                 type="button"
                 onClick={() => setPaused((p) => !p)}
-                aria-label={paused ? 'Davom ettirish' : 'To‘xtatish'}
+                title={paused ? 'Simulyatsiyani davom ettirish' : 'Simulyatsiyani to‘xtatish'}
+                aria-label={paused ? 'Simulyatsiyani davom ettirish' : 'Simulyatsiyani to‘xtatish'}
                 className="fizlab-sim-ctrl"
               >
                 {paused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
@@ -272,29 +323,68 @@ export default function SimulationChaptersView({
               <button
                 type="button"
                 onClick={handleReset}
-                aria-label="Qayta tiklash"
+                title="Parametrlarni dastlabki holatga tiklash"
+                aria-label="Parametrlarni dastlabki holatga tiklash"
                 className="fizlab-sim-ctrl"
               >
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>Tiklash</span>
               </button>
+              <button
+                type="button"
+                aria-expanded={showHelp}
+                onClick={() => setShowHelp((v) => !v)}
+                title="3D boshqaruv qo‘llanmasi"
+                aria-label="3D boshqaruv qo‘llanmasini ochish"
+                className="fizlab-sim-ctrl !px-2.5"
+              >
+                <HelpCircle size={14} aria-hidden="true" />
+                <span>Yordam</span>
+              </button>
             </div>
+
+            {/* Help Legend Popover */}
+            {showHelp && (
+              <div
+                role="region"
+                aria-label="3D boshqaruv yordami"
+                className="absolute top-14 right-3 z-20 max-w-xs rounded-xl border border-slate-600/80 bg-[#0F172A]/95 px-3.5 py-2.5 text-xs text-slate-200 shadow-2xl space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2 font-semibold text-white">
+                  <span>3D boshqaruv yordami</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowHelp(false)}
+                    aria-label="Yordamni yopish"
+                    className="p-0.5 rounded hover:bg-slate-800 text-slate-300 cursor-pointer"
+                  >
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                </div>
+                <ul className="space-y-1 text-[11px] text-slate-300 leading-snug">
+                  <li>• Sichqoncha bilan sudrash: sahnani aylantirish</li>
+                  <li>• G‘ildirak / chimchilash: yaqinlashtirish</li>
+                  <li>• O‘ng tugma / ikki barmoq: sahnani siljitish</li>
+                  <li>• Yuqori tugmalar: rakurs, pauza va tiklash</li>
+                </ul>
+              </div>
+            )}
 
             {/* Bottom-right real-time physics telemetry */}
             <div className="pointer-events-none absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 z-10">
               <div className="glass-hud rounded-xl px-3.5 py-2 flex flex-wrap items-center gap-x-5 gap-y-1.5">
                 {telemetry.metrics.map((m) => (
                   <div key={m.label}>
-                    <div className="text-[10px] text-slate-600 dark:text-slate-400">
+                    <div className="text-[10px] text-slate-300">
                       {m.label}
                     </div>
                     <div
                       className={`font-mono-tabular text-xs sm:text-sm font-semibold ${
                         m.tone === 'warm'
-                          ? 'text-amber-700 dark:text-amber-300'
+                          ? 'text-[#FBBF24]'
                           : m.tone === 'accent'
-                          ? 'text-sky-700 dark:text-sky-300'
-                          : 'text-slate-900 dark:text-slate-100'
+                          ? 'text-[#60A5FA]'
+                          : 'text-white'
                       }`}
                     >
                       {m.value}
@@ -307,9 +397,9 @@ export default function SimulationChaptersView({
 
           {/* Mobile compact formula note + transport controls + Interactive Parameter Sliders */}
           <div className="mt-3 space-y-3">
-            <div className="sm:hidden text-xs text-slate-700 dark:text-slate-300 leading-snug">
+            <div className="sm:hidden text-xs text-[var(--gd-ink)] leading-snug">
               <span className="font-semibold">{activeScenario.index}. {activeScenario.title}</span>
-              <span className="block font-mono-tabular text-[11px] text-sky-700 dark:text-sky-300 mt-0.5">
+              <span className="block font-mono-tabular text-[11px] text-[#2563EB] dark:text-[#60A5FA] mt-0.5">
                 {activeScenario.formula}
               </span>
             </div>
@@ -346,15 +436,24 @@ export default function SimulationChaptersView({
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>Tiklash</span>
               </button>
+              <button
+                type="button"
+                aria-expanded={showHelp}
+                onClick={() => setShowHelp((v) => !v)}
+                className="fizlab-sim-ctrl"
+              >
+                <HelpCircle size={13} aria-hidden="true" />
+                <span>Yordam</span>
+              </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <label className="block space-y-1.5">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="font-semibold text-[var(--gd-ink)]">
                     {activeScenario.paramA.label}
                   </span>
-                  <span className="font-mono-tabular font-semibold text-sky-700 dark:text-sky-300">
+                  <span className="font-mono-tabular font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                     {paramA} {activeScenario.paramA.unit}
                   </span>
                 </div>
@@ -371,10 +470,10 @@ export default function SimulationChaptersView({
 
               <label className="block space-y-1.5">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                  <span className="font-semibold text-[var(--gd-ink)]">
                     {activeScenario.paramB.label}
                   </span>
-                  <span className="font-mono-tabular font-semibold text-amber-700 dark:text-amber-300">
+                  <span className="font-mono-tabular font-semibold text-[#B45309] dark:text-[#FBBF24]">
                     {paramB} {activeScenario.paramB.unit}
                   </span>
                 </div>
@@ -395,7 +494,7 @@ export default function SimulationChaptersView({
     );
   }
 
-  // 2. Categorized list of 6 chapters (I bob .. VI bob), showing each chapter's 3 simulations
+  // 2. Categorized list of 6 chapters (I bob .. VI bob)
   return (
     <div className="w-full max-w-[920px] mx-auto my-auto py-2 space-y-4">
       <div className="flex items-center justify-between gap-3 px-1 gw-reveal">
@@ -403,7 +502,7 @@ export default function SimulationChaptersView({
           <span className="fizlab-neo-icon">
             <Box size={16} strokeWidth={2} aria-hidden="true" />
           </span>
-          <h2 className="fizlab-neo-heading">Simulyatsiya</h2>
+          <h2 className="fizlab-neo-heading">3D laboratoriya</h2>
         </div>
 
         <button
@@ -431,7 +530,7 @@ export default function SimulationChaptersView({
                   {chapter.roman}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-xs font-mono-tabular text-slate-600 dark:text-slate-400">
+                  <div className="text-xs font-mono-tabular text-[var(--gd-muted)]">
                     {chapter.shortLabel} · {chapter.sectionRange} · 3 ta 3D tajriba
                   </div>
                   <div className="fizlab-neo-heading text-sm sm:text-[15px] leading-snug mt-0.5">
@@ -442,15 +541,15 @@ export default function SimulationChaptersView({
 
               <ChevronRight
                 size={16}
-                className="text-sky-600 dark:text-sky-400 opacity-70 transition-transform duration-150 group-hover:translate-x-0.5 shrink-0 mt-1"
+                className="text-[#2563EB] dark:text-[#60A5FA] opacity-75 transition-transform duration-150 group-hover:translate-x-0.5 shrink-0 mt-1"
                 aria-hidden="true"
               />
             </div>
 
-            <div className="fizlab-neo-well !py-2.5 !px-3.5 mt-auto space-y-1 text-xs text-slate-700 dark:text-slate-300">
+            <div className="fizlab-neo-well !py-2.5 !px-3.5 mt-auto space-y-1 text-xs text-[var(--gd-muted)]">
               {chapter.scenarios.map((sc) => (
                 <div key={sc.id} className="truncate">
-                  <span className="font-mono-tabular text-sky-700 dark:text-sky-300 mr-1.5">
+                  <span className="font-mono-tabular text-[#2563EB] dark:text-[#60A5FA] mr-1.5">
                     0{sc.index}.
                   </span>
                   <span>{sc.shortTitle}</span>

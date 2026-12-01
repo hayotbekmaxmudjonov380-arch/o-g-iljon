@@ -139,7 +139,7 @@ export default function TestsGradesView({
                 9
               </span>
               <div className="min-w-0">
-                <div className="text-xs font-medium text-sky-700/85 dark:text-sky-300/85 truncate">
+                <div className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA] truncate">
                   {chapterTitle}
                 </div>
                 <h2 className="fizlab-neo-heading text-base sm:text-lg leading-snug">
@@ -163,7 +163,7 @@ export default function TestsGradesView({
               <>
                 {/* Quiet progress metadata + Question number selector */}
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--gd-muted)]">
                     <span className="font-mono-tabular font-medium">
                       {currentIdx + 1}-savol · {questions.length} tadan
                     </span>
@@ -200,8 +200,8 @@ export default function TestsGradesView({
                 </div>
 
                 {/* Active Question Card */}
-                <div className="rounded-2xl border border-white/60 dark:border-white/12 bg-white/45 dark:bg-white/[0.04] p-4 sm:p-5 space-y-4">
-                  <h3 className="text-[15px] sm:text-[17px] font-semibold text-slate-900 dark:text-slate-100 leading-relaxed">
+                <div className="rounded-2xl border border-[var(--gd-rim)] bg-[var(--gd-card)] p-4 sm:p-5 space-y-4">
+                  <h3 className="text-[15px] sm:text-[17px] font-semibold text-[var(--gd-ink)] leading-relaxed">
                     {activeQuestion.id}. {activeQuestion.question}
                   </h3>
 
@@ -225,8 +225,8 @@ export default function TestsGradesView({
                           <span
                             className={`w-8 h-8 rounded-full font-display font-bold text-xs flex items-center justify-center shrink-0 border transition-all duration-150 ${
                               isSelected
-                                ? 'bg-gradient-to-br from-[#2E9BFF] to-[#0050CC] text-white border-[#2E9BFF]/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]'
-                                : 'bg-white/60 text-[#0B132B] border-white/75 dark:bg-white/10 dark:text-[#F1F7FF] dark:border-white/16'
+                                ? 'bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-white border-[#60A5FA]/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]'
+                                : 'bg-[var(--gd-inner)] text-[var(--gd-ink)] border-[var(--gd-rim)]'
                             }`}
                           >
                             {optKey}
@@ -237,7 +237,7 @@ export default function TestsGradesView({
                           {isSelected && (
                             <CheckCircle2
                               size={18}
-                              className="shrink-0 text-sky-600 dark:text-sky-400"
+                              className="shrink-0 text-[#2563EB] dark:text-[#60A5FA]"
                               aria-hidden="true"
                             />
                           )}
@@ -290,19 +290,19 @@ export default function TestsGradesView({
               evaluation && (
                 <div className="space-y-5">
                   {/* Results Summary Card */}
-                  <div className="rounded-2xl border border-white/65 dark:border-white/14 bg-white/50 dark:bg-white/[0.05] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="rounded-2xl border border-[var(--gd-rim)] bg-[var(--gd-card)] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1.5">
-                      <div className="inline-flex items-center gap-2 text-xs font-medium text-sky-700 dark:text-sky-300">
+                      <div className="inline-flex items-center gap-2 text-xs font-medium text-[#2563EB] dark:text-[#60A5FA]">
                         <Award size={16} aria-hidden="true" />
                         <span>{evaluation.performanceLabel}</span>
                       </div>
-                      <div className="font-display text-2xl sm:text-3xl font-bold text-slate-950 dark:text-white font-mono-tabular">
+                      <div className="font-display text-2xl sm:text-3xl font-bold text-[var(--gd-ink)] font-mono-tabular">
                         {evaluation.correctCount} / {evaluation.totalCount}
-                        <span className="text-base sm:text-lg font-semibold text-sky-700 dark:text-sky-300 ml-2.5">
+                        <span className="text-base sm:text-lg font-semibold text-[#2563EB] dark:text-[#60A5FA] ml-2.5">
                           ({evaluation.percentage}%)
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-mono-tabular">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--gd-muted)] font-mono-tabular">
                         <span>To‘g‘ri: {evaluation.correctCount}</span>
                         <span aria-hidden="true">·</span>
                         <span>Noto‘g‘ri: {evaluation.wrongCount}</span>
@@ -339,7 +339,7 @@ export default function TestsGradesView({
 
                   {/* Per-Question Answer Review */}
                   <div className="space-y-3">
-                    <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
+                    <h3 className="font-display text-sm font-bold text-[var(--gd-ink)]">
                       Savollar tahlili
                     </h3>
 
@@ -352,19 +352,19 @@ export default function TestsGradesView({
                         return (
                           <div
                             key={q.id}
-                            className="rounded-2xl border border-white/60 dark:border-white/12 bg-white/45 dark:bg-white/[0.04] p-4 space-y-2.5"
+                            className="rounded-2xl border border-[var(--gd-rim)] bg-[var(--gd-card)] p-4 space-y-2.5"
                           >
                             <div className="flex items-start justify-between gap-3">
-                              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                              <p className="text-sm font-semibold text-[var(--gd-ink)] leading-snug">
                                 {q.id}. {q.question}
                               </p>
                               <span
                                 className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${
                                   isCorrect
-                                    ? 'text-emerald-700 dark:text-emerald-400'
+                                    ? 'text-[#2563EB] dark:text-[#60A5FA]'
                                     : isWrong
-                                    ? 'text-rose-700 dark:text-rose-400'
-                                    : 'text-amber-700 dark:text-amber-400'
+                                    ? 'text-[#DC2626] dark:text-[#F87171]'
+                                    : 'text-[#B45309] dark:text-[#FBBF24]'
                                 }`}
                               >
                                 {isCorrect ? (
@@ -395,10 +395,10 @@ export default function TestsGradesView({
                                     key={key}
                                     className={`flex items-start gap-2 px-3 py-2 rounded-lg border ${
                                       isRightOpt
-                                        ? 'bg-emerald-50/90 border-emerald-300 text-emerald-950 dark:bg-emerald-500/12 dark:border-emerald-500/40 dark:text-emerald-100'
+                                        ? 'bg-[#2563EB]/12 border-[#2563EB]/35 text-[#2563EB] dark:bg-[#60A5FA]/14 dark:border-[#60A5FA]/40 dark:text-[#EFF6FF]'
                                         : isUserOpt
-                                        ? 'bg-rose-50/90 border-rose-300 text-rose-950 dark:bg-rose-500/12 dark:border-rose-500/40 dark:text-rose-100'
-                                        : 'bg-slate-50/50 border-slate-200/70 text-slate-700 dark:bg-slate-900/40 dark:border-slate-800/80 dark:text-slate-300'
+                                        ? 'bg-[#DC2626]/12 border-[#DC2626]/35 text-[#DC2626] dark:bg-[#F87171]/14 dark:border-[#F87171]/40 dark:text-[#FEE2E2]'
+                                        : 'bg-[var(--gd-inner)] border-[var(--gd-line)] text-[var(--gd-muted)]'
                                     }`}
                                   >
                                     <span className="font-display font-bold shrink-0">
@@ -408,12 +408,12 @@ export default function TestsGradesView({
                                       {q.options[key]}
                                     </span>
                                     {isRightOpt && (
-                                      <span className="font-medium text-emerald-700 dark:text-emerald-300 shrink-0">
+                                      <span className="font-medium text-[#2563EB] dark:text-[#60A5FA] shrink-0">
                                         To‘g‘ri javob
                                       </span>
                                     )}
                                     {!isRightOpt && isUserOpt && (
-                                      <span className="font-medium text-rose-700 dark:text-rose-300 shrink-0">
+                                      <span className="font-medium text-[#DC2626] dark:text-[#F87171] shrink-0">
                                         Sizning javobingiz
                                       </span>
                                     )}
@@ -459,7 +459,7 @@ export default function TestsGradesView({
                 <h2 className="fizlab-neo-heading">
                   9-sinf · Testlar mundarijasi
                 </h2>
-                <div className="text-xs text-slate-600 dark:text-slate-400 font-mono-tabular">
+                <div className="text-xs text-[var(--gd-muted)] font-mono-tabular">
                   {GRADE_9_TEST_CHAPTERS.length} ta bob · {totalTopics} ta mavzu ·{' '}
                   {totalQuestions} ta test
                 </div>
@@ -482,7 +482,7 @@ export default function TestsGradesView({
           <div className="fizlab-neo-well !p-3 sm:!p-4 space-y-5">
             {GRADE_9_TEST_CHAPTERS.map((chapter) => (
               <section key={chapter.id} className="space-y-2">
-                <h3 className="font-display text-[13px] sm:text-sm font-bold text-sky-700 dark:text-sky-300 px-1 border-b border-sky-900/10 dark:border-sky-300/15 pb-1.5">
+                <h3 className="font-display text-[13px] sm:text-sm font-bold text-[#2563EB] dark:text-[#60A5FA] px-1 border-b border-[var(--gd-line)] pb-1.5">
                   {chapter.title}
                 </h3>
 
@@ -497,9 +497,9 @@ export default function TestsGradesView({
                         className="fizlab-neo-topic-row"
                       >
                         <span className="flex-1">{topic.title}</span>
-                        <span className="flex items-center gap-2 shrink-0 text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+                        <span className="flex items-center gap-2 shrink-0 text-xs font-mono-tabular text-[var(--gd-muted)]">
                           {best ? (
-                            <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
+                            <span className="text-[#2563EB] dark:text-[#60A5FA] font-semibold">
                               {best.correctCount}/{best.totalCount}
                             </span>
                           ) : (
@@ -523,7 +523,7 @@ export default function TestsGradesView({
     );
   }
 
-  // 3. Empty placeholder view for grades 7, 8, 10, 11
+  // 3. Tez orada view for grades 7, 8, 10, 11
   if (selectedGrade !== null) {
     return (
       <div className="w-full max-w-[880px] mx-auto my-auto py-2 space-y-4">
@@ -552,9 +552,29 @@ export default function TestsGradesView({
           </div>
 
           <div
-            className="fizlab-neo-well min-h-[340px]"
+            className="fizlab-neo-well !p-6 sm:!p-8 min-h-[260px] flex flex-col items-center justify-center text-center space-y-3"
             aria-label={`${selectedGrade}-sinf testlar bo‘limi`}
-          />
+          >
+            <span className="rounded-full bg-amber-500/12 border border-amber-500/30 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              Tez orada
+            </span>
+            <h3 className="font-display text-base font-bold text-[var(--gd-ink)]">
+              {selectedGrade}-sinf nazorat testlari tayyorlanmoqda
+            </h3>
+            <p className="max-w-md text-xs sm:text-sm leading-relaxed text-[var(--gd-muted)]">
+              Hozircha 9-sinf fizika testlari to‘liq faol. Boshqa sinflar uchun test savollari bosqichma-bosqich qo‘shilmoqda.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedTopic(null);
+                onSelectGrade(9);
+              }}
+              className="fizlab-neo-btn !w-auto !m-0 !px-5 !py-2 text-xs cursor-pointer"
+            >
+              9-sinf testlariga o‘tish
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -585,29 +605,49 @@ export default function TestsGradesView({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {TEST_GRADES.map((grade) => (
-          <button
-            key={grade}
-            type="button"
-            onClick={() => {
-              setSelectedTopic(null);
-              onSelectGrade(grade);
-            }}
-            className="group fizlab-neo-card cursor-pointer is-interactive text-left w-full"
-          >
-            <div className="flex items-center gap-3 mb-3">
-              <span className="fizlab-neo-icon font-display font-bold text-sm">
-                {grade}
-              </span>
-              <span className="fizlab-neo-heading">{grade}-sinf</span>
-            </div>
+        {TEST_GRADES.map((grade) => {
+          const isReady = grade === 9;
+          return (
+            <button
+              key={grade}
+              type="button"
+              onClick={() => {
+                setSelectedTopic(null);
+                onSelectGrade(grade);
+              }}
+              className="group fizlab-neo-card cursor-pointer is-interactive text-left w-full flex flex-col"
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div className="flex items-center gap-3">
+                  <span className="fizlab-neo-icon font-display font-bold text-sm">
+                    {grade}
+                  </span>
+                  <span className="fizlab-neo-heading">{grade}-sinf</span>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    isReady
+                      ? 'bg-[#2563EB]/12 text-[#2563EB] dark:bg-[#60A5FA]/15 dark:text-[#60A5FA]'
+                      : 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {isReady ? 'Tayyor' : 'Tez orada'}
+                </span>
+              </div>
 
-            <div
-              className="fizlab-neo-well min-h-[104px]"
-              aria-hidden="true"
-            />
-          </button>
-        ))}
+              <div className="fizlab-neo-well !p-3 mt-auto space-y-1.5">
+                <p className="text-xs leading-relaxed text-[var(--gd-muted)]">
+                  {isReady
+                    ? '6 ta bob bo‘yicha 400+ nazorat savoli va avtomatik natija tahlili.'
+                    : 'Ushbu sinf bo‘yicha nazorat testlari tez orada qo‘shiladi.'}
+                </p>
+                <div className="text-xs font-semibold text-[#2563EB] dark:text-[#60A5FA]">
+                  {isReady ? 'Kirish →' : 'Batafsil →'}
+                </div>
+              </div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

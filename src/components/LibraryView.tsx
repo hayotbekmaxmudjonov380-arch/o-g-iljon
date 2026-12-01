@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Clock,
   Download,
   Library,
   Search,
@@ -46,7 +47,7 @@ function TextbookCoverThumbnail({ book }: { book: LibraryTextbook }) {
 
   if (book.coverImageUrl && !imgFailed) {
     return (
-      <div className="w-[74px] sm:w-[86px] aspect-[3/4] rounded-xl overflow-hidden shrink-0 border border-slate-900/12 dark:border-white/15 bg-slate-100 dark:bg-slate-900 shadow-sm">
+      <div className="w-[74px] sm:w-[86px] aspect-[3/4] rounded-xl overflow-hidden shrink-0 border border-[var(--gd-line)] bg-[var(--gd-inner)] shadow-sm">
         <img
           src={book.coverImageUrl}
           alt={book.coverAlt}
@@ -61,7 +62,7 @@ function TextbookCoverThumbnail({ book }: { book: LibraryTextbook }) {
   return (
     <div
       className={`w-[74px] sm:w-[86px] aspect-[3/4] rounded-xl overflow-hidden shrink-0 border border-white/25 p-2.5 flex flex-col justify-between text-white shadow-sm ${
-        book.pdfUrl ? '' : 'opacity-70 saturate-50'
+        book.pdfUrl ? '' : 'opacity-75 saturate-75'
       }`}
       style={{ background: book.accentGradient }}
       aria-hidden="true"
@@ -130,8 +131,9 @@ export default function LibraryView({
     );
   }
 
-  // 2. Empty / Not Uploaded State for Grades without PDF (Grades 8, 9)
+  // 2. "Tez orada" Informative State for Grades without PDF (Grades 8, 9)
   if (selectedBook && !selectedBook.pdfUrl) {
+    const readyBooks = LIBRARY_BOOKS.filter((b) => Boolean(b.pdfUrl));
     return (
       <div className="fizlab-quiz-scope w-full max-w-[880px] mx-auto my-auto py-2 space-y-4">
         <div className="fizlab-neo-card">
@@ -140,9 +142,15 @@ export default function LibraryView({
               <span className="fizlab-neo-icon font-display font-bold text-sm">
                 {selectedBook.grade}
               </span>
-              <h2 className="fizlab-neo-heading">
-                {selectedBook.grade}-sinf · Kutubxona
-              </h2>
+              <div>
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                  <Clock size={11} aria-hidden="true" />
+                  <span>Tez orada</span>
+                </span>
+                <h2 className="fizlab-neo-heading mt-0.5">
+                  {selectedBook.grade}-sinf · Kutubxona
+                </h2>
+              </div>
             </div>
 
             <button
@@ -156,22 +164,35 @@ export default function LibraryView({
           </div>
 
           <div
-            className="fizlab-neo-well min-h-[300px] flex flex-col items-center justify-center text-center p-6 space-y-2.5"
+            className="fizlab-neo-well min-h-[280px] flex flex-col items-center justify-center text-center p-6 space-y-3"
             aria-label={`${selectedBook.grade}-sinf darslik holati`}
           >
             <BookOpen
               size={30}
-              className="text-sky-600 dark:text-sky-400"
+              className="text-[#2563EB] dark:text-[#60A5FA]"
               aria-hidden="true"
             />
-            <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
-              {selectedBook.grade}-sinf elektron darsligi hali yuklanmagan
+            <h3 className="font-display text-base font-bold text-[var(--gd-ink)]">
+              {selectedBook.grade}-sinf elektron darsligi tez orada qo‘shiladi
             </h3>
-            <p className="max-w-md text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="max-w-md text-xs sm:text-sm text-[var(--gd-muted)] leading-relaxed">
               Hozircha 7-sinf, 10-sinf va 11-sinf darsliklari kutubxonaga
-              joylashtirilgan. {selectedBook.grade}-sinf PDF fayli yuklanishi
-              bilan shu bo‘limda o‘qish va yuklab olish mumkin bo‘ladi.
+              joylashtirilgan. {selectedBook.grade}-sinf PDF fayli tayyorlanishi bilan
+              shu yerda o‘qish va yuklab olish mumkin bo‘ladi.
             </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              {readyBooks.map((ready) => (
+                <button
+                  key={ready.grade}
+                  type="button"
+                  onClick={() => setActiveGrade(ready.grade)}
+                  className="fizlab-lib-btn"
+                >
+                  <span>{ready.grade}-sinf darsligini ochish</span>
+                  <ChevronRight size={13} aria-hidden="true" />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -184,17 +205,16 @@ export default function LibraryView({
 
   return (
     <div className="fizlab-quiz-scope w-full max-w-[940px] mx-auto my-auto py-2 space-y-4">
-      {/* Top Library Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="fizlab-neo-icon shrink-0">
+          <span className="fizlab-neo-icon is-dark-badge shrink-0">
             <Library size={16} strokeWidth={2} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="fizlab-neo-heading">
+            <h2 className="fizlab-neo-heading !text-white drop-shadow-[0_2px_8px_rgba(4,12,34,0.68)]">
               Kutubxona · Elektron darsliklar
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 font-mono-tabular">
+            <p className="text-xs text-slate-100 font-mono-tabular drop-shadow-[0_1px_6px_rgba(4,12,34,0.65)]">
               {LIBRARY_GRADES.length} ta sinf toifasi · {readyCount} ta tayyor
               PDF darslik
             </p>
@@ -216,7 +236,6 @@ export default function LibraryView({
       {/* Class Category Tabs + Search Bar */}
       <div className="fizlab-neo-card space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          {/* Interactive Class Filter Tabs */}
           <div
             role="group"
             aria-label="Sinflar bo‘yicha toifalash"
@@ -247,7 +266,6 @@ export default function LibraryView({
             })}
           </div>
 
-          {/* Textbook / Chapter Search */}
           <div className="relative w-full md:w-64 shrink-0">
             <label htmlFor="library-search-input" className="sr-only">
               Darslik yoki bob nomi bo‘yicha qidirish
@@ -255,7 +273,7 @@ export default function LibraryView({
             <Search
               size={14}
               aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--gd-muted)]"
             />
             <input
               id="library-search-input"
@@ -284,13 +302,13 @@ export default function LibraryView({
         <div className="fizlab-neo-card !p-8 text-center space-y-2.5">
           <BookOpen
             size={28}
-            className="mx-auto text-sky-600 dark:text-sky-400"
+            className="mx-auto text-[#2563EB] dark:text-[#60A5FA]"
             aria-hidden="true"
           />
-          <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+          <h3 className="font-display text-base font-bold text-[var(--gd-ink)]">
             Mos darslik yoki bob topilmadi
           </h3>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-xs text-[var(--gd-muted)]">
             Qidiruv so‘zini o‘zgartiring yoki barcha sinflarni tanlang.
           </p>
           <button
@@ -312,8 +330,7 @@ export default function LibraryView({
               aria-labelledby={`library-class-heading-${group.grade}`}
               className="fizlab-neo-card space-y-3"
             >
-              {/* Class Category Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-900/10 dark:border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--gd-line)]">
                 <div className="flex items-center gap-3">
                   <span className="fizlab-neo-icon font-display font-bold text-sm">
                     {group.grade}
@@ -326,14 +343,13 @@ export default function LibraryView({
                   </h3>
                 </div>
 
-                <div className="text-xs font-mono-tabular text-slate-600 dark:text-slate-400">
+                <div className="text-xs font-mono-tabular text-[var(--gd-muted)]">
                   {group.availableCount > 0
                     ? `${group.availableCount} ta darslik · ${group.totalChapters} ta bob`
-                    : 'PDF fayli hali yuklanmagan'}
+                    : 'Tez orada qo‘shiladi'}
                 </div>
               </div>
 
-              {/* Textbooks inside this Class Category */}
               <div className="space-y-3">
                 {group.books.map((book) => {
                   const isAvailable = Boolean(book.pdfUrl);
@@ -351,26 +367,34 @@ export default function LibraryView({
 
                         <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
                           <div className="space-y-1">
-                            <h4 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 leading-snug">
-                              {book.title}
-                            </h4>
-                            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="font-display text-sm sm:text-base font-bold text-[var(--gd-ink)] leading-snug">
+                                {book.title}
+                              </h4>
+                              {!isAvailable && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 border border-amber-500/35 px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309] dark:text-[#FBBF24]">
+                                  <Clock size={11} aria-hidden="true" />
+                                  <span>Tez orada</span>
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-[var(--gd-muted)] leading-relaxed">
                               {book.subtitle}
                             </p>
-                            <div className="text-xs text-slate-600 dark:text-slate-400">
+                            <div className="text-xs text-[var(--gd-muted)] opacity-90">
                               {isAvailable
                                 ? `${book.authors}${
                                     book.year ? ` · ${book.year}` : ''
                                   }`
-                                : 'PDF darslik fayli hali yuklanmagan'}
+                                : 'Elektron darslik tayyorlanmoqda'}
                             </div>
                           </div>
 
                           <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-                            <div className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+                            <div className="text-xs font-mono-tabular text-[var(--gd-muted)]">
                               {isAvailable
                                 ? `${book.pageCount} sahifa · ${book.fileSizeLabel} · ${book.language}`
-                                : 'Fayl kutilmoqda'}
+                                : 'Tez orada yuklanadi'}
                             </div>
 
                             <div className="flex flex-wrap items-center gap-2">
@@ -438,10 +462,11 @@ export default function LibraryView({
                               ) : (
                                 <button
                                   type="button"
+                                  aria-label={`${book.grade}-sinf darsligi tez orada — tafsilotlar`}
                                   onClick={() => setActiveGrade(book.grade)}
                                   className="fizlab-lib-btn"
                                 >
-                                  <span>Batafsil</span>
+                                  <span>Tez orada · Tafsilotlar</span>
                                   <ChevronRight size={14} aria-hidden="true" />
                                 </button>
                               )}
@@ -450,11 +475,10 @@ export default function LibraryView({
                         </div>
                       </div>
 
-                      {/* Expandable Mundarija Chapter Quick-Jump List */}
                       {isAvailable &&
                         chaptersExpanded &&
                         book.chapters.length > 0 && (
-                          <div className="pt-2.5 border-t border-slate-900/10 dark:border-white/10">
+                          <div className="pt-2.5 border-t border-[var(--gd-line)]">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                               {book.chapters.map((chapter) => (
                                 <button
@@ -468,7 +492,7 @@ export default function LibraryView({
                                   <span className="truncate text-xs">
                                     {chapter.title}
                                   </span>
-                                  <span className="text-[11px] font-mono-tabular text-sky-700 dark:text-sky-300 shrink-0">
+                                  <span className="text-[11px] font-mono-tabular text-[#2563EB] dark:text-[#60A5FA] shrink-0">
                                     {chapter.pdfPage}-sahifa
                                   </span>
                                 </button>

@@ -5,7 +5,8 @@ export type WorkspaceSection =
   | 'formulalar'
   | 'mashqlar'
   | 'kutubxona'
-  | 'laboratoriya';
+  | 'laboratoriya'
+  | 'boshqaruv';
 
 export type LabExperimentId =
   | 'gas-laws'
