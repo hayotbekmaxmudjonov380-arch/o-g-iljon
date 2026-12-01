@@ -3,7 +3,9 @@ import { onAuthStateChanged } from 'firebase/auth';
 import TeacherDashboard from './boshqaruv paneli/TeacherDashboard';
 import { auth, isVerifiedTeacherEmail } from './boshqaruv paneli/firebaseClient';
 import {
+  lockTeacherPanelSession,
   signOutFirebaseMonitoring,
+  syncLocalStudentSession,
   syncSignedInStudentProfile,
 } from './boshqaruv paneli/teacherService';
 import AppErrorBoundary from './components/AppErrorBoundary';
@@ -112,20 +114,27 @@ export default function App() {
     setSolvedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
   }, []);
 
+  useEffect(() => {
+    if (authUser && !auth.currentUser) {
+      syncLocalStudentSession(authUser);
+    }
+  }, [authUser]);
+
   const handleLoginSuccess = useCallback(
     (user: string, options?: { openTeacherPanel?: boolean }) => {
       setAuthUser(user);
       setAiFullScreen(false);
-      if (options?.openTeacherPanel) {
-        setActiveSection('boshqaruv');
-        setShowIntro(false);
-      } else {
-        setShowIntro(true);
-      }
       try {
         sessionStorage.setItem(AUTH_STORAGE_KEY, user);
       } catch {
         // Ignore storage errors
+      }
+      if (options?.openTeacherPanel) {
+        setActiveSection('boshqaruv');
+        setShowIntro(false);
+      } else {
+        syncLocalStudentSession(user);
+        setShowIntro(true);
       }
     },
     []
@@ -136,6 +145,7 @@ export default function App() {
     setAiFullScreen(false);
     setShowIntro(true);
     setActiveSection('laboratoriya');
+    lockTeacherPanelSession();
     void signOutFirebaseMonitoring().catch(() => {});
     try {
       sessionStorage.removeItem(AUTH_STORAGE_KEY);

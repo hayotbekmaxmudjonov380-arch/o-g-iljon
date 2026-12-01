@@ -326,14 +326,9 @@ export default function LaboratoriesView({
     const unsubAuth = onAuthStateChanged(auth, (user) => {
       unsubAsgn?.();
       unsubFb?.();
-      if (!user || !user.emailVerified) {
-        setStudentAssignments([]);
-        setStudentFeedbacks([]);
-        return;
-      }
       unsubAsgn = subscribeAssignments(false, setStudentAssignments, () => {});
       unsubFb = subscribeTeacherFeedbackForUser(
-        user.uid,
+        user?.emailVerified ? user.uid : null,
         setStudentFeedbacks,
         () => {}
       );

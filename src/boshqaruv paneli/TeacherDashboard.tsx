@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   Activity,
   AlertTriangle,
@@ -9,7 +8,10 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
+  Eye,
+  EyeOff,
   FlaskConical,
+  Lock,
   LogIn,
   LogOut,
   Plus,
@@ -32,16 +34,10 @@ import { adjustableGlassStyles } from '@/components/ui/adjustable-glass-dashboar
 import { labWorkspaceOverrides } from '../components/LaboratoriesView';
 import ThemeToggle from '../components/ThemeToggle';
 import LiquidGlassSelect from '../components/LiquidGlassSelect';
-import {
-  auth,
-  isVerifiedTeacherEmail,
-  TEACHER_ADMIN_EMAIL,
-  testFirestoreConnection,
-} from './firebaseClient';
 import StudentDetailDrawer from './StudentDetailDrawer';
 import {
-  signInWithGoogleMonitoring,
-  signOutFirebaseMonitoring,
+  isTeacherPanelSessionUnlocked,
+  lockTeacherPanelSession,
   subscribeAllStudents,
   subscribeAssignments,
   subscribeRecentActivityLogs,
@@ -49,6 +45,7 @@ import {
   teacherCreateStudentProfile,
   teacherDeleteAssignment,
   teacherToggleAssignmentStatus,
+  unlockTeacherPanelWithPassword,
 } from './teacherService';
 import {
   computeClassMonitoringSummary,
@@ -100,8 +97,11 @@ export default function TeacherDashboard({
   onLogout,
   onGoHome,
 }: TeacherDashboardProps) {
-  const [firebaseUser, setFirebaseUser] = useState<User | null>(auth.currentUser);
-  const [authLoading, setAuthLoading] = useState(false);
+  const [isAuthorizedTeacher, setIsAuthorizedTeacher] = useState<boolean>(() =>
+    isTeacherPanelSessionUnlocked()
+  );
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -130,19 +130,6 @@ export default function TeacherDashboard({
   const [asgnModule, setAsgnModule] = useState<BranchModuleId>('tajriba');
   const [asgnGrade, setAsgnGrade] = useState<StudentGrade | 'Barchasi'>('9-sinf');
   const [creatingAsgn, setCreatingAsgn] = useState(false);
-
-  useEffect(() => {
-    void testFirestoreConnection();
-    const unsub = onAuthStateChanged(auth, (user) => {
-      setFirebaseUser(user);
-    });
-    return () => unsub();
-  }, []);
-
-  const isAuthorizedTeacher = isVerifiedTeacherEmail(
-    firebaseUser?.email,
-    firebaseUser?.emailVerified
-  );
 
   useEffect(() => {
     if (!isAuthorizedTeacher) {
@@ -202,25 +189,22 @@ export default function TeacherDashboard({
     [summary.branchActivityCounts]
   );
 
-  const handleGoogleTeacherSignIn = async () => {
-    setAuthLoading(true);
-    setAuthError(null);
-    try {
-      const user = await signInWithGoogleMonitoring();
-      if (!isVerifiedTeacherEmail(user.email, user.emailVerified)) {
-        setAuthError(
-          `Kirilgan hisob (${user.email ?? 'noma’lum'}) o‘qituvchi hisobi emas. Iltimos, ${TEACHER_ADMIN_EMAIL} hisobi bilan kiring.`
-        );
-      }
-    } catch (err) {
-      setAuthError(
-        err instanceof Error
-          ? err.message
-          : 'Google orqali ulanishda xatolik yuz berdi.'
-      );
-    } finally {
-      setAuthLoading(false);
+  const handleTeacherPasswordSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (unlockTeacherPanelWithPassword(passwordInput)) {
+      setIsAuthorizedTeacher(true);
+      setPasswordInput('');
+      setAuthError(null);
+      return;
     }
+    setAuthError('Parol noto‘g‘ri. Qaytadan urinib ko‘ring.');
+  };
+
+  const handleLockTeacherPanel = () => {
+    lockTeacherPanelSession();
+    setIsAuthorizedTeacher(false);
+    setPasswordInput('');
+    setAuthError(null);
   };
 
   const handleCreateStudent = async (e: FormEvent) => {
@@ -304,7 +288,7 @@ export default function TeacherDashboard({
           <span className="gd-prompt">
             {isAuthorizedTeacher
               ? `Real vaqtli monitoring · ${summary.totalStudents} o‘quvchi · ${logs.length} harakat`
-              : 'Tasdiqlangan o‘qituvchi Google hisobi talab qilinadi'}
+              : 'O‘qituvchi paneliga kirish uchun parol talab qilinadi'}
           </span>
         </div>
 
@@ -318,15 +302,15 @@ export default function TeacherDashboard({
             <span className="hidden sm:inline">O‘quvchi oynasi</span>
           </button>
 
-          {firebaseUser && (
+          {isAuthorizedTeacher && (
             <button
               type="button"
-              onClick={() => void signOutFirebaseMonitoring()}
+              onClick={handleLockTeacherPanel}
               className="gd-secondary-pill !min-h-[38px] !px-3 text-xs !hidden md:!inline-flex"
-              title={firebaseUser.email ?? 'Google hisobdan chiqish'}
+              title="O‘qituvchi panelini qulflash"
             >
-              <LogOut size={13} />
-              <span>Google chiqish</span>
+              <Lock size={13} />
+              <span>Qulflash</span>
             </button>
           )}
 
@@ -350,7 +334,10 @@ export default function TeacherDashboard({
         <div className="flex-1 min-h-0 overflow-y-auto px-4 py-5 sm:px-7 sm:py-6">
           <div className="w-full max-w-[1160px] mx-auto space-y-4">
             {!isAuthorizedTeacher ? (
-              <div className="fizlab-neo-card !p-6 sm:!p-8 max-w-xl mx-auto mt-6 text-center space-y-4">
+              <form
+                onSubmit={handleTeacherPasswordSubmit}
+                className="fizlab-neo-card !p-6 sm:!p-8 max-w-md mx-auto mt-6 text-center space-y-4"
+              >
                 <div className="fizlab-neo-icon is-dark-badge !w-14 !h-14 mx-auto">
                   <ShieldCheck size={26} />
                 </div>
@@ -359,33 +346,58 @@ export default function TeacherDashboard({
                     O‘qituvchi monitoring tizimi
                   </h1>
                   <p className="text-xs sm:text-sm text-[var(--gd-muted)] leading-relaxed">
-                    O‘quvchilarning real vaqtdagi test natijalari, bajarilgan tajribalari va dars faolligini kuzatish uchun tasdiqlangan o‘qituvchi Google hisobi (
-                    <strong className="text-[#2563EB] dark:text-[#60A5FA]">
-                      {TEACHER_ADMIN_EMAIL}
-                    </strong>
-                    ) orqali ulaning.
+                    O‘quvchilarning real vaqtdagi test natijalari, bajarilgan tajribalari va dars faolligini kuzatish uchun o‘qituvchi parolini kiriting.
                   </p>
                 </div>
 
+                <div className="text-left space-y-1.5">
+                  <label
+                    htmlFor="teacher-panel-password"
+                    className="block text-xs font-semibold text-[var(--gd-ink)]"
+                  >
+                    O‘qituvchi paroli
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="teacher-panel-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      autoFocus
+                      value={passwordInput}
+                      onChange={(e) => {
+                        setPasswordInput(e.target.value);
+                        if (authError) setAuthError(null);
+                      }}
+                      placeholder="Parolni kiriting"
+                      className="fizlab-lib-input !w-full !text-left !pl-3.5 !pr-10"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Parolni yashirish' : 'Parolni ko‘rsatish'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 h-7 w-7 rounded-lg flex items-center justify-center text-[var(--gd-muted)] hover:text-[var(--gd-ink)] cursor-pointer bg-transparent border-0"
+                    >
+                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    </button>
+                  </div>
+                </div>
+
                 {authError && (
-                  <div className="rounded-2xl bg-[#DC2626]/12 dark:bg-[#F87171]/15 border border-[#DC2626]/30 dark:border-[#F87171]/30 p-3 text-xs text-[#DC2626] dark:text-[#F87171] text-left">
+                  <div
+                    role="alert"
+                    className="rounded-2xl bg-[#DC2626]/12 dark:bg-[#F87171]/15 border border-[#DC2626]/30 dark:border-[#F87171]/30 p-3 text-xs text-[#DC2626] dark:text-[#F87171] text-center"
+                  >
                     {authError}
                   </div>
                 )}
 
                 <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                   <button
-                    type="button"
-                    disabled={authLoading}
-                    onClick={handleGoogleTeacherSignIn}
+                    type="submit"
                     className="fizlab-neo-btn !w-auto !m-0 !px-6 !py-3 text-sm inline-flex items-center gap-2 cursor-pointer"
                   >
                     <LogIn size={16} />
-                    <span>
-                      {authLoading
-                        ? 'Ulanmoqda...'
-                        : 'Google hisobi bilan kirish'}
-                    </span>
+                    <span>Kirish</span>
                   </button>
 
                   <button
@@ -397,7 +409,7 @@ export default function TeacherDashboard({
                     <span>O‘quvchi bo‘limiga qaytish</span>
                   </button>
                 </div>
-              </div>
+              </form>
             ) : (
             <>
               {dataError && (
@@ -592,7 +604,7 @@ export default function TeacherDashboard({
                         Hozircha o‘quvchilar topilmadi
                       </h3>
                       <p className="text-xs text-[var(--gd-muted)] max-w-md mx-auto">
-                        O‘quvchilar Google hisobi bilan kirib test yoki tajriba bajarganda ularning natijalari shu yerda avtomatik paydo bo‘ladi. Yoki “O‘quvchi qo‘shish” tugmasi orqali yangi profil yarating.
+                        O‘quvchilar platformaga kirib test yoki tajriba bajarganda ularning natijalari shu yerda avtomatik paydo bo‘ladi. Yoki “O‘quvchi qo‘shish” tugmasi orqali yangi profil yarating.
                       </p>
                     </div>
                   ) : (

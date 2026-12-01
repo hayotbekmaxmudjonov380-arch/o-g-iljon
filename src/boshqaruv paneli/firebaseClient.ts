@@ -3,6 +3,11 @@ import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
+export {
+  isValidTeacherPanelPassword,
+  TEACHER_PANEL_PASSWORD,
+} from './teacherStatsUtils';
+
 export const TEACHER_ADMIN_EMAIL = 'hayotbekmaxmudjonov380@gmail.com';
 
 const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);

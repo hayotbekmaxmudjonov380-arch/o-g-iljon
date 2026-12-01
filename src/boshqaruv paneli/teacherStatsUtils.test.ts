@@ -6,6 +6,7 @@ import {
   filterAndSortStudents,
   formatRelativeUzbekTime,
   getMasteryBand,
+  isValidTeacherPanelPassword,
   type ActivityLogRecord,
   type StudentProfileRecord,
 } from './teacherStatsUtils.ts';
@@ -110,4 +111,12 @@ test('getMasteryBand and calculateRunningAverage evaluate mastery cleanly', () =
   assert.equal(calculateRunningAverage(2, 80, 100), 87);
   assert.equal(formatRelativeUzbekTime(100_000, 130_000), 'Hozirgina');
   assert.equal(formatRelativeUzbekTime(100_000, 400_000), '5 daq oldin');
+});
+
+test('isValidTeacherPanelPassword accepts 1234 and rejects other passwords', () => {
+  assert.equal(isValidTeacherPanelPassword('1234'), true);
+  assert.equal(isValidTeacherPanelPassword(' 1234 '), true);
+  assert.equal(isValidTeacherPanelPassword('0000'), false);
+  assert.equal(isValidTeacherPanelPassword(''), false);
+  assert.equal(isValidTeacherPanelPassword('12345'), false);
 });

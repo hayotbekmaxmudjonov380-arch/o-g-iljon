@@ -200,3 +200,9 @@ export function formatRelativeUzbekTime(timestampMs: number, nowMs = Date.now())
   const diffDay = Math.floor(diffHr / 24);
   return `${diffDay} kun oldin`;
 }
+
+export const TEACHER_PANEL_PASSWORD = '1234';
+
+export function isValidTeacherPanelPassword(password: string): boolean {
+  return password.trim() === TEACHER_PANEL_PASSWORD;
+}
