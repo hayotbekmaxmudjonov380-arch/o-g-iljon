@@ -121,7 +121,7 @@ export const PHYSICS_BRANCHES: readonly PhysicsBranchMeta[] = [
     orderLabel: '06',
     title: 'Boshqa',
     shortTitle: 'Boshqa',
-    subtitle: 'Kutubxona (PDF darsliklar), FizLab AI ustoz, Gelioenergetika va Nisbiylik',
+    subtitle: 'Kutubxona (PDF darsliklar), Basic_Fizika AI ustoz, Gelioenergetika va Nisbiylik',
     accentHex: '#3B82F6',
     highlights: ['Kutubxona 7–11', 'Gemini AI ustoz', 'VI bob 3D Quyosh'],
   },

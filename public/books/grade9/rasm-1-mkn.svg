@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Moddaning uch agregat holatida molekulalar joylashuvi">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" rx="14" fill="#FFFFFF"/>
+  <rect x="8" y="8" width="624" height="344" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Moddaning uch agregat holatida molekulalar joylashuvi</text>
+  <line x1="24" y1="46" x2="616" y2="46" stroke="#E2E8F0" stroke-width="1.5"/>
+
+    <!-- Qattiq -->
+    <rect x="30" y="64" width="175" height="240" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.5"/>
+    <text x="117" y="88" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#1E40AF">1. Qattiq jism</text>
+    <circle cx="64" cy="120" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="50" y1="120" x2="56" y2="120" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="72" y1="120" x2="78" y2="120" stroke="#60A5FA" stroke-width="1.2"/><circle cx="99" cy="120" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="85" y1="120" x2="91" y2="120" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="107" y1="120" x2="113" y2="120" stroke="#60A5FA" stroke-width="1.2"/><circle cx="134" cy="120" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="120" y1="120" x2="126" y2="120" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="142" y1="120" x2="148" y2="120" stroke="#60A5FA" stroke-width="1.2"/><circle cx="169" cy="120" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="155" y1="120" x2="161" y2="120" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="177" y1="120" x2="183" y2="120" stroke="#60A5FA" stroke-width="1.2"/><circle cx="64" cy="156" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="50" y1="156" x2="56" y2="156" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="72" y1="156" x2="78" y2="156" stroke="#60A5FA" stroke-width="1.2"/><circle cx="99" cy="156" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="85" y1="156" x2="91" y2="156" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="107" y1="156" x2="113" y2="156" stroke="#60A5FA" stroke-width="1.2"/><circle cx="134" cy="156" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="120" y1="156" x2="126" y2="156" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="142" y1="156" x2="148" y2="156" stroke="#60A5FA" stroke-width="1.2"/><circle cx="169" cy="156" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="155" y1="156" x2="161" y2="156" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="177" y1="156" x2="183" y2="156" stroke="#60A5FA" stroke-width="1.2"/><circle cx="64" cy="192" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="50" y1="192" x2="56" y2="192" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="72" y1="192" x2="78" y2="192" stroke="#60A5FA" stroke-width="1.2"/><circle cx="99" cy="192" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="85" y1="192" x2="91" y2="192" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="107" y1="192" x2="113" y2="192" stroke="#60A5FA" stroke-width="1.2"/><circle cx="134" cy="192" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="120" y1="192" x2="126" y2="192" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="142" y1="192" x2="148" y2="192" stroke="#60A5FA" stroke-width="1.2"/><circle cx="169" cy="192" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="155" y1="192" x2="161" y2="192" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="177" y1="192" x2="183" y2="192" stroke="#60A5FA" stroke-width="1.2"/><circle cx="64" cy="228" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="50" y1="228" x2="56" y2="228" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="72" y1="228" x2="78" y2="228" stroke="#60A5FA" stroke-width="1.2"/><circle cx="99" cy="228" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="85" y1="228" x2="91" y2="228" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="107" y1="228" x2="113" y2="228" stroke="#60A5FA" stroke-width="1.2"/><circle cx="134" cy="228" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="120" y1="228" x2="126" y2="228" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="142" y1="228" x2="148" y2="228" stroke="#60A5FA" stroke-width="1.2"/><circle cx="169" cy="228" r="11" fill="#2563EB" stroke="#1D4ED8" stroke-width="1.5"/>
+              <line x1="155" y1="228" x2="161" y2="228" stroke="#60A5FA" stroke-width="1.2"/>
+              <line x1="177" y1="228" x2="183" y2="228" stroke="#60A5FA" stroke-width="1.2"/>
+    <text x="117" y="274" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">Tugunlar atrofida</text>
+    <text x="117" y="290" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">tebranma harakat</text>
+
+    <!-- Suyuq -->
+    <rect x="232" y="64" width="175" height="240" rx="10" fill="#F0FDFA" stroke="#5EEAD4" stroke-width="1.5"/>
+    <text x="319" y="88" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F766E">2. Suyuqlik</text>
+    <circle cx="268" cy="132" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="268" y1="132" x2="280" y2="124" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="298" cy="125" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="298" y1="125" x2="286" y2="133" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="332" cy="135" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="332" y1="135" x2="344" y2="143" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="366" cy="128" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="366" y1="128" x2="354" y2="120" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="280" cy="165" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="280" y1="165" x2="292" y2="173" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="314" cy="160" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="314" y1="160" x2="302" y2="168" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="349" cy="170" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="349" y1="170" x2="361" y2="162" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="262" cy="196" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="262" y1="196" x2="250" y2="204" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="296" cy="204" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="296" y1="204" x2="308" y2="212" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="334" cy="198" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="334" y1="198" x2="322" y2="190" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="368" cy="208" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="368" y1="208" x2="380" y2="216" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="284" cy="235" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="284" y1="235" x2="272" y2="243" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="322" cy="232" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="322" y1="232" x2="334" y2="224" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/><circle cx="358" cy="238" r="11" fill="#0D9488" stroke="#0F766E" stroke-width="1.5"/>
+       <line x1="358" y1="238" x2="346" y2="246" stroke="#14B8A6" stroke-width="1.8" marker-end="url(#arrowDark)"/>
+    <text x="319" y="274" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">Yaqin tartib, oquvchan</text>
+    <text x="319" y="290" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">va siqilmas</text>
+
+    <!-- Gaz -->
+    <rect x="434" y="64" width="175" height="240" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.5"/>
+    <text x="521" y="88" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#B45309">3. Gaz</text>
+    <circle cx="464" cy="122" r="9" fill="#D97706" stroke="#B45309" stroke-width="1.5"/>
+       <line x1="464" y1="122" x2="490" y2="136" stroke="#D97706" stroke-width="2" marker-end="url(#arrowOrange)"/><circle cx="555" cy="134" r="9" fill="#D97706" stroke="#B45309" stroke-width="1.5"/>
+       <line x1="555" y1="134" x2="531" y2="152" stroke="#D97706" stroke-width="2" marker-end="url(#arrowOrange)"/><circle cx="496" cy="178" r="9" fill="#D97706" stroke="#B45309" stroke-width="1.5"/>
+       <line x1="496" y1="178" x2="518" y2="160" stroke="#D97706" stroke-width="2" marker-end="url(#arrowOrange)"/><circle cx="574" cy="196" r="9" fill="#D97706" stroke="#B45309" stroke-width="1.5"/>
+       <line x1="574" y1="196" x2="546" y2="186" stroke="#D97706" stroke-width="2" marker-end="url(#arrowOrange)"/><circle cx="470" cy="236" r="9" fill="#D97706" stroke="#B45309" stroke-width="1.5"/>
+       <line x1="470" y1="236" x2="494" y2="224" stroke="#D97706" stroke-width="2" marker-end="url(#arrowOrange)"/><circle cx="546" cy="238" r="9" fill="#D97706" stroke="#B45309" stroke-width="1.5"/>
+       <line x1="546" y1="238" x2="528" y2="216" stroke="#D97706" stroke-width="2" marker-end="url(#arrowOrange)"/>
+    <text x="521" y="274" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">Katta masofalar va</text>
+    <text x="521" y="290" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">tartibsiz tez harakat</text>
+    <text x="320" y="332" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="600" fill="#475569">Barcha jismlar atom va molekulalardan tuzilgan bo‘lib, ular to‘xtovsiz harakatda bo‘ladi</text>
+
+</svg>

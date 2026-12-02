@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Kristall moddaning qizishi, erishi va qotish grafigi">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" rx="14" fill="#FFFFFF"/>
+  <rect x="8" y="8" width="624" height="344" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Kristall moddaning qizishi, erishi va qotish grafigi</text>
+  <line x1="24" y1="46" x2="616" y2="46" stroke="#E2E8F0" stroke-width="1.5"/>
+
+    <line x1="75" y1="280" x2="565" y2="280" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowDark)"/>
+    <line x1="75" y1="280" x2="75" y2="75" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowDark)"/>
+    <text x="575" y="285" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">τ</text>
+    <text x="54" y="80" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">t°C</text>
+
+    <polyline points="85,260 155,180 280,180 355,105 425,180 515,180 555,235" fill="none" stroke="#2563EB" stroke-width="3.5"/>
+    <text x="218" y="168" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#DC2626">Erish (t = const)</text>
+    <text x="470" y="168" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F766E">Qotish (t = const)</text>
+    <text x="115" y="210" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#334155">Qizish</text>
+    <text x="315" y="130" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#334155">Suyuq</text>
+
+    <line x1="75" y1="180" x2="540" y2="180" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <text x="68" y="184" text-anchor="end" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#0F172A">t_e</text>
+
+    <text x="320" y="325" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#1E40AF">Erish / qotish issiqligi:  Q = λ · m    (λ — solishtirma erish issiqligi, J/kg)</text>
+
+</svg>

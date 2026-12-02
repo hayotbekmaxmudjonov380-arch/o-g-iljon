@@ -157,7 +157,7 @@ export function parseGeminiError(err: unknown): ParsedAiError {
     httpStatus: 500,
     code: 'UNKNOWN_ERROR',
     userMessage:
-      'FizLab AI javobini olishda kutilmagan xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.',
+      'Basic_Fizika AI javobini olishda kutilmagan xatolik yuz berdi. Iltimos, qayta urinib ko‘ring.',
     retryable: false,
   };
 }

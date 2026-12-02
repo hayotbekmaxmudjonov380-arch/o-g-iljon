@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Suyuqlikning sirt taranglik kuchi va sirt qavati">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" rx="14" fill="#FFFFFF"/>
+  <rect x="8" y="8" width="624" height="344" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Suyuqlikning sirt taranglik kuchi va sirt qavati</text>
+  <line x1="24" y1="46" x2="616" y2="46" stroke="#E2E8F0" stroke-width="1.5"/>
+
+    <rect x="45" y="130" width="275" height="165" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+    <line x1="45" y1="130" x2="320" y2="130" stroke="#1D4ED8" stroke-width="3"/>
+    <text x="182" y="114" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E40AF">Sirt taranglik qavati</text>
+
+    <!-- Interior molecule -->
+    <circle cx="130" cy="225" r="10" fill="#2563EB"/>
+    <line x1="130" y1="225" x2="130" y2="192" stroke="#0F172A" stroke-width="1.8" marker-end="url(#arrowDark)"/><line x1="130" y1="225" x2="130" y2="258" stroke="#0F172A" stroke-width="1.8" marker-end="url(#arrowDark)"/><line x1="130" y1="225" x2="97" y2="225" stroke="#0F172A" stroke-width="1.8" marker-end="url(#arrowDark)"/><line x1="130" y1="225" x2="163" y2="225" stroke="#0F172A" stroke-width="1.8" marker-end="url(#arrowDark)"/>
+    <text x="130" y="280" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">Ichkarida F_natija = 0</text>
+
+    <!-- Surface molecule -->
+    <circle cx="245" cy="135" r="10" fill="#DC2626"/>
+    <line x1="245" y1="135" x2="212" y2="135" stroke="#0F172A" stroke-width="1.8" marker-end="url(#arrowDark)"/>
+    <line x1="245" y1="135" x2="278" y2="135" stroke="#0F172A" stroke-width="1.8" marker-end="url(#arrowDark)"/>
+    <line x1="245" y1="135" x2="245" y2="180" stroke="#DC2626" stroke-width="2.5" marker-end="url(#arrowRed)"/>
+    <text x="245" y="198" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="11" font-weight="700" fill="#DC2626">Pastga tortiladi</text>
+
+    <!-- Formula box -->
+    <rect x="355" y="95" width="250" height="190" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="480" y="128" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#1E40AF">Sirt taranglik kuchi</text>
+    <text x="480" y="170" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="18" font-weight="700" fill="#0F172A">F = σ · l</text>
+    <text x="480" y="205" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#0F766E">σ = F / l  [N/m]</text>
+    <text x="480" y="242" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#475569">Harorat oshishi bilan</text>
+    <text x="480" y="260" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#475569">σ koeffitsiyenti kamayadi</text>
+
+</svg>

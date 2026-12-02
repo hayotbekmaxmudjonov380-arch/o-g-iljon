@@ -32,7 +32,9 @@ import {
   testFirestoreConnection,
 } from './firebaseClient';
 import {
+  buildLocalStudentUid,
   calculateRunningAverage,
+  normalizeGroupName,
   type ActivityLogRecord,
   type FeedbackPriority,
   type StudentGrade,
@@ -40,6 +42,7 @@ import {
   type StudentStatus,
   type TeacherAssignmentRecord,
   type TeacherFeedbackRecord,
+  type ValidatedStudentRegistration,
 } from './teacherStatsUtils';
 
 function toMillis(val: unknown): number {
@@ -66,8 +69,27 @@ function sanitizeId(raw: string): string {
 
 const TEACHER_UNLOCK_STORAGE_KEY = 'fizlab_teacher_unlocked_v1';
 const AUTH_USER_STORAGE_KEY = 'fizlab_auth_user_v1';
+const AUTH_ROLE_STORAGE_KEY = 'fizlab_auth_role_v1';
+const ACTIVE_STUDENT_UID_STORAGE_KEY = 'fizlab_active_student_uid_v1';
+const STUDENT_REGISTRATION_STORAGE_KEY = 'fizlab_student_registration_v1';
 const LOCAL_MONITORING_STORAGE_KEY = 'fizlab_local_monitoring_v1';
 const MONITORING_UPDATED_EVENT = 'fizlab:monitoring-updated';
+const MONITORING_CHANNEL_NAME = 'fizlab_monitoring_channel_v1';
+
+let sharedMonitoringChannel: BroadcastChannel | null = null;
+function getMonitoringChannel(): BroadcastChannel | null {
+  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') {
+    return null;
+  }
+  if (!sharedMonitoringChannel) {
+    try {
+      sharedMonitoringChannel = new BroadcastChannel(MONITORING_CHANNEL_NAME);
+    } catch {
+      return null;
+    }
+  }
+  return sharedMonitoringChannel;
+}
 
 interface LocalMonitoringStore {
   students: StudentProfileRecord[];
@@ -107,6 +129,7 @@ function writeLocalStore(store: LocalMonitoringStore): void {
   try {
     window.localStorage.setItem(LOCAL_MONITORING_STORAGE_KEY, JSON.stringify(store));
     window.dispatchEvent(new CustomEvent(MONITORING_UPDATED_EVENT));
+    getMonitoringChannel()?.postMessage({ type: 'monitoring-updated', ts: Date.now() });
   } catch {
     // Ignore storage quota errors
   }
@@ -118,11 +141,15 @@ function subscribeLocalStore(listener: () => void): Unsubscribe {
   const onStorage = (e: StorageEvent) => {
     if (e.key === LOCAL_MONITORING_STORAGE_KEY) listener();
   };
+  const channel = getMonitoringChannel();
+  const onChannel = () => listener();
   window.addEventListener(MONITORING_UPDATED_EVENT, onUpdate);
   window.addEventListener('storage', onStorage);
+  channel?.addEventListener('message', onChannel);
   return () => {
     window.removeEventListener(MONITORING_UPDATED_EVENT, onUpdate);
     window.removeEventListener('storage', onStorage);
+    channel?.removeEventListener('message', onChannel);
   };
 }
 
@@ -141,9 +168,14 @@ function getActiveStudentIdentity(): { uid: string; displayName: string } | null
   if (typeof window !== 'undefined') {
     try {
       const localName = window.sessionStorage.getItem(AUTH_USER_STORAGE_KEY)?.trim();
+      const storedUid = window.sessionStorage.getItem(ACTIVE_STUDENT_UID_STORAGE_KEY)?.trim();
       if (localName) {
+        const reg = getStoredStudentRegistration();
+        const fallbackUid = reg
+          ? buildLocalStudentUid(localName, reg.grade, reg.groupName)
+          : sanitizeId(`local_${localName.toLowerCase()}`);
         return {
-          uid: sanitizeId(`local_${localName.toLowerCase()}`),
+          uid: storedUid ? sanitizeId(storedUid) : fallbackUid,
           displayName: clampStr(localName, 80, 'O‘quvchi'),
         };
       }
@@ -157,14 +189,16 @@ function getActiveStudentIdentity(): { uid: string; displayName: string } | null
 export function isTeacherPanelSessionUnlocked(): boolean {
   if (typeof window === 'undefined') return false;
   try {
-    return window.sessionStorage.getItem(TEACHER_UNLOCK_STORAGE_KEY) === 'true';
+    return (
+      window.sessionStorage.getItem(TEACHER_UNLOCK_STORAGE_KEY) === 'true' ||
+      window.sessionStorage.getItem(AUTH_ROLE_STORAGE_KEY) === 'teacher'
+    );
   } catch {
     return false;
   }
 }
 
-export function unlockTeacherPanelWithPassword(password: string): boolean {
-  if (!isValidTeacherPanelPassword(password)) return false;
+export function unlockTeacherPanelSession(): void {
   if (typeof window !== 'undefined') {
     try {
       window.sessionStorage.setItem(TEACHER_UNLOCK_STORAGE_KEY, 'true');
@@ -172,6 +206,11 @@ export function unlockTeacherPanelWithPassword(password: string): boolean {
       // Ignore storage errors
     }
   }
+}
+
+export function unlockTeacherPanelWithPassword(password: string): boolean {
+  if (!isValidTeacherPanelPassword(password)) return false;
+  unlockTeacherPanelSession();
   return true;
 }
 
@@ -179,6 +218,7 @@ export function lockTeacherPanelSession(): void {
   if (typeof window !== 'undefined') {
     try {
       window.sessionStorage.removeItem(TEACHER_UNLOCK_STORAGE_KEY);
+      window.sessionStorage.removeItem(ACTIVE_STUDENT_UID_STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -198,23 +238,48 @@ function isCloudTeacherAuthorized(): boolean {
 
 export function syncLocalStudentSession(
   displayName: string,
-  options?: { grade?: StudentGrade; groupName?: string }
+  options?: {
+    firstName?: string;
+    lastName?: string;
+    grade?: StudentGrade;
+    groupName?: string;
+    parentFullName?: string;
+    phoneNumber?: string;
+  }
 ): void {
   const cleanName = clampStr(displayName, 80, 'O‘quvchi');
-  const uid = sanitizeId(`local_${cleanName.toLowerCase()}`);
+  const reg = getStoredStudentRegistration();
+  const resolvedGrade: StudentGrade = options?.grade ?? reg?.grade ?? '9-sinf';
+  const resolvedGroup = normalizeGroupName(options?.groupName || reg?.groupName || '9-A') || '9-A';
+  const uid = buildLocalStudentUid(cleanName, resolvedGrade, resolvedGroup);
+  const legacyUid = sanitizeId(`local_${cleanName.toLowerCase()}`);
+
   const store = readLocalStore();
   const now = Date.now();
-  const existingIdx = store.students.findIndex((s) => s.uid === uid);
+  const existingIdx = store.students.findIndex(
+    (s) => s.uid === uid || (s.uid === legacyUid && s.grade === resolvedGrade)
+  );
+
+  const nextFirstName = options?.firstName ? clampStr(options.firstName, 40) : undefined;
+  const nextLastName = options?.lastName ? clampStr(options.lastName, 40) : undefined;
+  const nextParent = options?.parentFullName
+    ? clampStr(options.parentFullName, 80)
+    : undefined;
+  const nextPhone = options?.phoneNumber ? clampStr(options.phoneNumber, 32) : undefined;
 
   if (existingIdx === -1) {
     store.students.unshift({
       uid,
       displayName: cleanName,
-      grade: options?.grade ?? '9-sinf',
-      groupName: clampStr(options?.groupName || '9-A', 40, '9-A'),
+      ...(nextFirstName ? { firstName: nextFirstName } : {}),
+      ...(nextLastName ? { lastName: nextLastName } : {}),
+      grade: resolvedGrade,
+      groupName: clampStr(resolvedGroup, 40, '9-A'),
+      ...(nextParent ? { parentFullName: nextParent } : {}),
+      ...(nextPhone ? { phoneNumber: nextPhone } : {}),
       currentBranch: 'molekulyar',
       currentModule: 'bosh_sahifa',
-      lastActionLabel: 'FizLab platformasiga kirdi',
+      lastActionLabel: 'Basic_Fizika platformasiga ro‘yxatdan o‘tdi',
       testsCompleted: 0,
       averageScore: 0,
       experimentsDone: 0,
@@ -224,14 +289,136 @@ export function syncLocalStudentSession(
       updatedAtMs: now,
     });
   } else {
+    const prev = store.students[existingIdx];
     store.students[existingIdx] = {
-      ...store.students[existingIdx],
+      ...prev,
+      uid,
       displayName: cleanName,
+      firstName: nextFirstName ?? prev.firstName,
+      lastName: nextLastName ?? prev.lastName,
+      grade: options?.grade ?? prev.grade,
+      groupName: options?.groupName
+        ? clampStr(normalizeGroupName(options.groupName), 40, prev.groupName)
+        : prev.groupName,
+      parentFullName: nextParent ?? prev.parentFullName,
+      phoneNumber: nextPhone ?? prev.phoneNumber,
       status: 'active',
       updatedAtMs: now,
     };
   }
   writeLocalStore(store);
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(ACTIVE_STUDENT_UID_STORAGE_KEY, uid);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  if (
+    typeof window !== 'undefined' &&
+    options?.firstName &&
+    options?.lastName &&
+    options?.grade &&
+    options?.parentFullName &&
+    options?.phoneNumber
+  ) {
+    try {
+      const regPayload: ValidatedStudentRegistration = {
+        firstName: nextFirstName ?? '',
+        lastName: nextLastName ?? '',
+        displayName: cleanName,
+        grade: options.grade,
+        groupName: clampStr(resolvedGroup, 40, '9-A'),
+        parentFullName: nextParent ?? '',
+        phoneNumber: nextPhone ?? '',
+      };
+      window.localStorage.setItem(STUDENT_REGISTRATION_STORAGE_KEY, JSON.stringify(regPayload));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+}
+
+export function getStoredStudentRegistration(): ValidatedStudentRegistration | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(STUDENT_REGISTRATION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<ValidatedStudentRegistration>;
+    if (!parsed.firstName || !parsed.lastName || !parsed.grade || !parsed.groupName) {
+      return null;
+    }
+    return {
+      firstName: String(parsed.firstName),
+      lastName: String(parsed.lastName),
+      displayName: String(
+        parsed.displayName || `${parsed.firstName} ${parsed.lastName}`.trim()
+      ),
+      grade: parsed.grade,
+      groupName: String(parsed.groupName),
+      parentFullName: String(parsed.parentFullName ?? ''),
+      phoneNumber: String(parsed.phoneNumber ?? ''),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function getCurrentStudentProfileRecord(): StudentProfileRecord | null {
+  const identity = getActiveStudentIdentity();
+  const reg = getStoredStudentRegistration();
+  const store = readLocalStore();
+
+  const matchByIdentity = identity
+    ? store.students.find((s) => s.uid === identity.uid)
+    : undefined;
+
+  if (matchByIdentity) {
+    return {
+      ...matchByIdentity,
+      firstName: matchByIdentity.firstName ?? reg?.firstName,
+      lastName: matchByIdentity.lastName ?? reg?.lastName,
+      parentFullName: matchByIdentity.parentFullName ?? reg?.parentFullName,
+      phoneNumber: matchByIdentity.phoneNumber ?? reg?.phoneNumber,
+    };
+  }
+
+  if (reg) {
+    const now = Date.now();
+    return {
+      uid: identity?.uid ?? sanitizeId(`local_${reg.displayName.toLowerCase()}`),
+      displayName: reg.displayName,
+      firstName: reg.firstName,
+      lastName: reg.lastName,
+      grade: reg.grade,
+      groupName: reg.groupName,
+      parentFullName: reg.parentFullName,
+      phoneNumber: reg.phoneNumber,
+      currentBranch: 'molekulyar',
+      currentModule: 'bosh_sahifa',
+      lastActionLabel: 'Basic_Fizika platformasiga ro‘yxatdan o‘tdi',
+      testsCompleted: 0,
+      averageScore: 0,
+      experimentsDone: 0,
+      exercisesSolved: 0,
+      status: 'active',
+      createdAtMs: now,
+      updatedAtMs: now,
+    };
+  }
+
+  return null;
+}
+
+export function subscribeCurrentStudentProfile(
+  onData: (profile: StudentProfileRecord | null) => void
+): Unsubscribe {
+  onData(getCurrentStudentProfileRecord());
+  return subscribeLocalStore(() => {
+    onData(getCurrentStudentProfileRecord());
+  });
 }
 
 export async function signInWithGoogleMonitoring(): Promise<User> {
@@ -281,7 +468,7 @@ export async function syncSignedInStudentProfile(
         groupName,
         currentBranch: 'molekulyar' as PhysicsBranchId,
         currentModule: 'bosh_sahifa',
-        lastActionLabel: 'FizLab platformasiga kirdi',
+        lastActionLabel: 'Basic_Fizika platformasiga kirdi',
         testsCompleted: 0,
         averageScore: 0,
         experimentsDone: 0,
@@ -867,36 +1054,54 @@ export function subscribeAssignments(
 
 export async function teacherCreateStudentProfile(params: {
   displayName: string;
+  firstName?: string;
+  lastName?: string;
   grade: StudentGrade;
   groupName: string;
+  parentFullName?: string;
+  phoneNumber?: string;
   status?: StudentStatus;
 }): Promise<void> {
   if (!isTeacherAuthorizedForActions()) {
-    throw new Error('O‘qituvchi paneliga kirish uchun parol talab qilinadi.');
+    throw new Error('O‘qituvchi paneliga kirish ruxsati talab qilinadi.');
   }
-  const studentId = sanitizeId(`stu_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
   const displayName = clampStr(params.displayName, 80, 'Yangi o‘quvchi');
-  const groupName = clampStr(params.groupName, 40, '9-A');
+  const groupName = clampStr(normalizeGroupName(params.groupName) || '9-A', 40, '9-A');
+  const studentId = buildLocalStudentUid(displayName, params.grade, groupName);
   const status = params.status ?? 'idle';
   const now = Date.now();
+  const firstName = params.firstName ? clampStr(params.firstName, 40) : undefined;
+  const lastName = params.lastName ? clampStr(params.lastName, 40) : undefined;
+  const parentFullName = params.parentFullName ? clampStr(params.parentFullName, 80) : undefined;
+  const phoneNumber = params.phoneNumber ? clampStr(params.phoneNumber, 32) : undefined;
 
   const store = readLocalStore();
-  store.students.unshift({
+  const existingIdx = store.students.findIndex((s) => s.uid === studentId);
+  const nextRecord: StudentProfileRecord = {
     uid: studentId,
     displayName,
+    ...(firstName ? { firstName } : {}),
+    ...(lastName ? { lastName } : {}),
     grade: params.grade,
     groupName,
-    currentBranch: 'mexanika',
+    ...(parentFullName ? { parentFullName } : {}),
+    ...(phoneNumber ? { phoneNumber } : {}),
+    currentBranch: 'molekulyar',
     currentModule: 'bosh_sahifa',
-    lastActionLabel: 'O‘qituvchi tomonidan ro‘yxatga olindi',
-    testsCompleted: 0,
-    averageScore: 0,
-    experimentsDone: 0,
-    exercisesSolved: 0,
+    lastActionLabel: 'O‘qituvchi tomonidan sinf ro‘yxatiga qo‘shildi',
+    testsCompleted: existingIdx !== -1 ? store.students[existingIdx].testsCompleted : 0,
+    averageScore: existingIdx !== -1 ? store.students[existingIdx].averageScore : 0,
+    experimentsDone: existingIdx !== -1 ? store.students[existingIdx].experimentsDone : 0,
+    exercisesSolved: existingIdx !== -1 ? store.students[existingIdx].exercisesSolved : 0,
     status,
-    createdAtMs: now,
+    createdAtMs: existingIdx !== -1 ? store.students[existingIdx].createdAtMs : now,
     updatedAtMs: now,
-  });
+  };
+  if (existingIdx !== -1) {
+    store.students[existingIdx] = nextRecord;
+  } else {
+    store.students.unshift(nextRecord);
+  }
   writeLocalStore(store);
 
   if (!isCloudTeacherAuthorized()) return;
@@ -908,9 +1113,9 @@ export async function teacherCreateStudentProfile(params: {
       displayName,
       grade: params.grade,
       groupName,
-      currentBranch: 'mexanika' as PhysicsBranchId,
+      currentBranch: 'molekulyar' as PhysicsBranchId,
       currentModule: 'bosh_sahifa',
-      lastActionLabel: 'O‘qituvchi tomonidan ro‘yxatga olindi',
+      lastActionLabel: 'O‘qituvchi tomonidan sinf ro‘yxatiga qo‘shildi',
       testsCompleted: 0,
       averageScore: 0,
       experimentsDone: 0,
@@ -932,6 +1137,9 @@ export async function teacherUpdateStudentStatus(
     throw new Error('O‘qituvchi ruxsati talab qilinadi.');
   }
   const safeId = sanitizeId(studentId);
+  const normalizedGroup = updates.groupName
+    ? clampStr(normalizeGroupName(updates.groupName), 40, '9-A')
+    : undefined;
   const store = readLocalStore();
   const idx = store.students.findIndex((s) => s.uid === safeId);
   if (idx !== -1) {
@@ -939,7 +1147,7 @@ export async function teacherUpdateStudentStatus(
       ...store.students[idx],
       ...(updates.status ? { status: updates.status } : {}),
       ...(updates.grade ? { grade: updates.grade } : {}),
-      ...(updates.groupName ? { groupName: clampStr(updates.groupName, 40, '9-A') } : {}),
+      ...(normalizedGroup ? { groupName: normalizedGroup } : {}),
       updatedAtMs: Date.now(),
     };
     writeLocalStore(store);
@@ -954,7 +1162,7 @@ export async function teacherUpdateStudentStatus(
     };
     if (updates.status) payload.status = updates.status;
     if (updates.grade) payload.grade = updates.grade;
-    if (updates.groupName) payload.groupName = clampStr(updates.groupName, 40, '9-A');
+    if (normalizedGroup) payload.groupName = normalizedGroup;
     await updateDoc(studentRef, payload);
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `students/${safeId}`);

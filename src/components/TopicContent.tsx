@@ -1,9 +1,221 @@
-import { BookMarked, HelpCircle, Info, KeyRound } from 'lucide-react';
+import { useState } from 'react';
+import {
+  BookMarked,
+  Calculator,
+  CheckCircle2,
+  ClipboardList,
+  Eye,
+  EyeOff,
+  HelpCircle,
+  Info,
+  KeyRound,
+  Sigma,
+  Target,
+} from 'lucide-react';
 import type { TheoryBlock } from '../data/grade7TheoryContent';
+import { splitSolutionStep, tokenizePhysicsMath } from '../utils/physicsMathFormat';
 import { buildTheoryLayout, type FigureBlock } from '../utils/theoryLayout';
 
 interface TopicContentProps {
   blocks: TheoryBlock[];
+}
+
+type ExampleBlock = Extract<TheoryBlock, { type: 'example' }>;
+
+function MathText({ text }: { text: string }) {
+  const tokens = tokenizePhysicsMath(text);
+  return (
+    <>
+      {tokens.map((tok, i) =>
+        tok.type === 'sub' ? (
+          <sub key={i} className="text-[0.74em] leading-none opacity-90">
+            {tok.value}
+          </sub>
+        ) : (
+          <span key={i}>{tok.value}</span>
+        )
+      )}
+    </>
+  );
+}
+
+function MasalaExampleCard({ block }: { block: ExampleBlock }) {
+  const [showSolution, setShowSolution] = useState(true);
+  const heading = block.title ?? 'Masala yechish namunasi';
+
+  return (
+    <section
+      aria-label={heading}
+      className="fizlab-example-card space-y-4 my-2"
+    >
+      {/* Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sky-200/15 pb-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-9 h-9 rounded-xl bg-sky-400/18 border border-sky-300/35 text-sky-200 flex items-center justify-center shrink-0 shadow-inner">
+            <BookMarked size={17} strokeWidth={2.1} aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <div className="text-[11px] font-semibold text-sky-300/90">
+              Masala namunasi
+            </div>
+            <h4 className="font-display text-sm sm:text-[15px] font-bold text-white leading-snug">
+              {heading}
+            </h4>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowSolution((prev) => !prev)}
+          aria-expanded={showSolution}
+          className="fizlab-example-toggle"
+        >
+          {showSolution ? (
+            <>
+              <EyeOff size={14} aria-hidden="true" />
+              <span>Yechimni yashirish</span>
+            </>
+          ) : (
+            <>
+              <Eye size={14} aria-hidden="true" />
+              <span>Yechimni ko‘rsatish</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Top Two Structural Panels: Berilgan/Topish kerak & Formula */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+        {/* Conditions (Berilgan + Topish kerak) */}
+        <div className="fizlab-example-panel lg:col-span-7 flex flex-col justify-between gap-3.5">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-sky-200">
+              <ClipboardList size={14} className="text-sky-300" aria-hidden="true" />
+              <span>Berilgan</span>
+            </div>
+            <div className="divide-y divide-sky-200/12">
+              {block.given.map((line, i) => {
+                const eqIdx = line.indexOf('=');
+                const hasSingleSplit = eqIdx > 0 && line.indexOf('=', eqIdx + 1) === -1 && !line.includes(',');
+                return (
+                  <div
+                    key={i}
+                    className="py-1.5 first:pt-0 last:pb-0 text-xs sm:text-[13px] font-mono-tabular flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+                  >
+                    {hasSingleSplit ? (
+                      <>
+                        <span className="font-semibold text-sky-200">
+                          <MathText text={line.slice(0, eqIdx).trim()} />
+                        </span>
+                        <span className="text-slate-100">
+                          <MathText text={line.slice(eqIdx + 1).trim()} />
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-slate-100 leading-relaxed">
+                        <MathText text={line} />
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-amber-300/28 bg-amber-400/10 px-3 py-2.5 space-y-1">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-200">
+              <Target size={13} aria-hidden="true" />
+              <span>Topish kerak</span>
+            </div>
+            <div className="space-y-0.5">
+              {block.find.map((line, i) => (
+                <div
+                  key={i}
+                  className="text-xs sm:text-[13px] font-mono-tabular font-semibold text-amber-100"
+                >
+                  <MathText text={line} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Formula Panel */}
+        <div className="fizlab-example-panel lg:col-span-5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold text-sky-200">
+            <Sigma size={14} className="text-sky-300" aria-hidden="true" />
+            <span>Asosiy formula</span>
+          </div>
+
+          <div className="flex-1 flex flex-col justify-center gap-2">
+            {block.formula.map((line, i) => (
+              <div
+                key={i}
+                className="fizlab-example-formula-tile flex items-center gap-2.5"
+              >
+                {block.formula.length > 1 && (
+                  <span className="w-5 h-5 rounded-md bg-sky-300/20 text-sky-100 text-[11px] font-bold flex items-center justify-center shrink-0">
+                    {i + 1}
+                  </span>
+                )}
+                <div className="font-mono-tabular text-xs sm:text-sm font-bold text-white leading-snug">
+                  <MathText text={line} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Step-by-Step Solution & Final Answer */}
+      {showSolution && (
+        <div className="space-y-3">
+          <div className="fizlab-example-panel space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-sky-200">
+              <Calculator size={14} className="text-sky-300" aria-hidden="true" />
+              <span>Bosqichma-bosqich yechilishi</span>
+            </div>
+
+            <ol className="space-y-2">
+              {block.solution.map((line, i) => {
+                const { expression, result } = splitSolutionStep(line);
+                return (
+                  <li
+                    key={i}
+                    className="fizlab-example-step flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs sm:text-[13px] font-mono-tabular"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-5 h-5 rounded-md bg-sky-400/20 border border-sky-300/30 text-sky-200 text-[11px] font-bold flex items-center justify-center shrink-0">
+                        {i + 1}
+                      </span>
+                      <span className="text-slate-100 break-words">
+                        <MathText text={expression} />
+                      </span>
+                    </div>
+                    {result && (
+                      <span className="font-bold text-sky-200 shrink-0 pl-7 sm:pl-0">
+                        = <MathText text={result} />
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+
+          <div className="fizlab-example-answer flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-emerald-200">
+              <CheckCircle2 size={16} className="text-emerald-300 shrink-0" aria-hidden="true" />
+              <span>Yakuniy javob</span>
+            </div>
+            <div className="font-mono-tabular text-sm sm:text-base font-bold text-white">
+              <MathText text={block.answer} />
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
 }
 
 function getAsideWidthClass(size: FigureBlock['size']): string {
@@ -130,7 +342,7 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
           key={key}
           className="rounded-2xl border border-[#B45309]/28 bg-[#B45309]/[0.07] dark:border-[#FBBF24]/28 dark:bg-[#FBBF24]/[0.08] px-4 py-3.5 space-y-2"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#B45309] dark:text-[#FBBF24]">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#B45309] dark:text-[#FBBF24]">
             <KeyRound size={14} strokeWidth={2} aria-hidden="true" />
             <span>Tayanch tushunchalar</span>
           </div>
@@ -147,7 +359,7 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
           aria-label={block.title ?? 'Savol va topshiriqlar'}
           className="rounded-2xl border border-[var(--gd-line)] bg-[var(--gd-inner)] px-4 py-3.5 space-y-2.5"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
             <HelpCircle size={14} strokeWidth={2} aria-hidden="true" />
             <span>{block.title ?? 'Savol va topshiriqlar'}</span>
           </div>
@@ -168,69 +380,7 @@ function renderTheoryBlock(block: TheoryBlock, key: number) {
       );
 
     case 'example':
-      return (
-        <section
-          key={key}
-          aria-label={block.title ?? 'Masala yechish namunasi'}
-          className="rounded-2xl border border-[#2563EB]/28 bg-[#2563EB]/[0.06] dark:border-[#60A5FA]/28 dark:bg-[#60A5FA]/[0.07] p-4 space-y-3"
-        >
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
-            <BookMarked size={14} strokeWidth={2} aria-hidden="true" />
-            <span>{block.title ?? 'Masala namunasi'}</span>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <div className="space-y-2 border-b md:border-b-0 md:border-r border-[var(--gd-line)] pb-2 md:pb-0 md:pr-3">
-              <div>
-                <div className="font-semibold text-[var(--gd-ink)]">
-                  Berilgan:
-                </div>
-                {block.given.map((line, i) => (
-                  <div key={i} className="font-mono-tabular">
-                    {line}
-                  </div>
-                ))}
-              </div>
-              <div className="pt-1 border-t border-[var(--gd-line)]">
-                <div className="font-semibold text-[var(--gd-ink)]">
-                  Topish kerak:
-                </div>
-                {block.find.map((line, i) => (
-                  <div key={i} className="font-mono-tabular">
-                    {line}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="border-b md:border-b-0 md:border-r border-[var(--gd-line)] pb-2 md:pb-0 md:pr-3">
-              <div className="font-semibold text-[var(--gd-ink)]">
-                Formula:
-              </div>
-              {block.formula.map((line, i) => (
-                <div key={i} className="font-mono-tabular">
-                  {line}
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-2">
-              <div>
-                <div className="font-semibold text-[var(--gd-ink)]">
-                  Yechilishi:
-                </div>
-                {block.solution.map((line, i) => (
-                  <div key={i} className="font-mono-tabular">
-                    {line}
-                  </div>
-                ))}
-              </div>
-              <div className="pt-1 border-t border-[var(--gd-line)] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
-                Javob: <span className="font-mono-tabular">{block.answer}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-      );
+      return <MasalaExampleCard key={key} block={block} />;
   }
 }
 

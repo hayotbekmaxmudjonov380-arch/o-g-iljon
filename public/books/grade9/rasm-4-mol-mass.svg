@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Modda miqdori (1 mol), Avogadro soni va molyar massa">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" rx="14" fill="#FFFFFF"/>
+  <rect x="8" y="8" width="624" height="344" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Modda miqdori (1 mol), Avogadro soni va molyar massa</text>
+  <line x1="24" y1="46" x2="616" y2="46" stroke="#E2E8F0" stroke-width="1.5"/>
+
+    <rect x="35" y="68" width="170" height="190" rx="10" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.5"/>
+    <text x="120" y="95" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#1E40AF">1 mol Suv (H₂O)</text>
+    <circle cx="120" cy="155" r="34" fill="#3B82F6" opacity="0.2" stroke="#2563EB" stroke-width="2"/>
+    <text x="120" y="152" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#1D4ED8">M = 18 g/mol</text>
+    <text x="120" y="174" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">0,018 kg/mol</text>
+    <text x="120" y="230" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#0F172A">N = 6,02 · 10²³ ta</text>
+
+    <rect x="235" y="68" width="170" height="190" rx="10" fill="#F0FDF4" stroke="#4ADE80" stroke-width="1.5"/>
+    <text x="320" y="95" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#166534">1 mol Kislorod (O₂)</text>
+    <circle cx="320" cy="155" r="34" fill="#22C55E" opacity="0.2" stroke="#16A34A" stroke-width="2"/>
+    <text x="320" y="152" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#15803D">M = 32 g/mol</text>
+    <text x="320" y="174" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">0,032 kg/mol</text>
+    <text x="320" y="230" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#0F172A">N = 6,02 · 10²³ ta</text>
+
+    <rect x="435" y="68" width="170" height="190" rx="10" fill="#FFF7ED" stroke="#FB923C" stroke-width="1.5"/>
+    <text x="520" y="95" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#9A3412">1 mol Temir (Fe)</text>
+    <circle cx="520" cy="155" r="34" fill="#F97316" opacity="0.2" stroke="#EA580C" stroke-width="2"/>
+    <text x="520" y="152" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#C2410C">M = 56 g/mol</text>
+    <text x="520" y="174" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">0,056 kg/mol</text>
+    <text x="520" y="230" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="600" fill="#0F172A">N = 6,02 · 10²³ ta</text>
+
+    <rect x="35" y="274" width="570" height="54" rx="10" fill="#F1F5F9" stroke="#CBD5E1"/>
+    <text x="320" y="306" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#1E293B">ν = N / Nₐ = m / M     |     m₀ = M / Nₐ     |     Nₐ ≈ 6,02 · 10²³ mol⁻¹</text>
+
+</svg>

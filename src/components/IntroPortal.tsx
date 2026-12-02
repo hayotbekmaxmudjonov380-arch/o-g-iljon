@@ -205,15 +205,17 @@ export default function IntroPortal({
           <button
             type="button"
             onClick={() => handleEnter('laboratoriya')}
-            aria-label="FizLab 3D bosh sahifasiga o‘tish"
+            aria-label="Basic_Fizika bosh sahifasiga o‘tish"
             title="Bosh sahifaga o‘tish"
-            className="flex items-center whitespace-nowrap shrink-0 px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-full glass-hud cursor-pointer transition-transform hover:scale-[1.03] active:scale-[0.97]"
+            className="flex items-center whitespace-nowrap shrink-0 p-1 rounded-full glass-hud cursor-pointer transition-transform hover:scale-[1.03] active:scale-[0.97]"
           >
-            <img
-              src="/logo.png"
-              alt="FizLab 3D logotipi"
-              className="h-7 sm:h-9 w-auto object-contain select-none"
-            />
+            <span className="flex items-center justify-center h-8 sm:h-9 w-[124px] sm:w-[144px] rounded-full bg-white/95 border border-white/80 shadow-sm overflow-hidden px-1">
+              <img
+                src="/basic-fizika.webp"
+                alt="Basic_Fizika logotipi"
+                className="w-full h-full object-cover object-center select-none"
+              />
+            </span>
           </button>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">

@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   Snowflake,
   Sparkles,
+  User,
   X,
   Zap,
 } from 'lucide-react';
@@ -56,22 +57,25 @@ import { auth } from '../boshqaruv paneli/firebaseClient';
 import {
   acknowledgeStudentFeedback,
   subscribeAssignments,
+  subscribeCurrentStudentProfile,
   subscribeTeacherFeedbackForUser,
 } from '../boshqaruv paneli/teacherService';
 import type {
+  StudentProfileRecord,
   TeacherAssignmentRecord,
   TeacherFeedbackRecord,
 } from '../boshqaruv paneli/teacherStatsUtils';
 import AiSectionView from './AiSectionView';
 import BranchDetailWorkspace from './BranchDetailWorkspace';
 import LibraryView from './LibraryView';
+import StudentProfileView from './StudentProfileView';
 import type { LibraryGrade } from '../data/libraryBooksData';
 import ThemeToggle from './ThemeToggle';
 
 gsap.registerPlugin(useGSAP);
 
 type LabViewMode = 'sections' | 'simulator';
-type DockTabId = 'sections' | 'simulator' | 'library' | 'ai' | 'teacher';
+type DockTabId = 'sections' | 'simulator' | 'library' | 'ai' | 'profile' | 'teacher';
 
 interface LaboratoriesViewProps {
   activeLab: LabExperimentId;
@@ -307,9 +311,10 @@ export default function LaboratoriesView({
   const [activeBranchModule, setActiveBranchModule] =
     useState<BranchModuleId | null>(null);
   const [tajribaMode, setTajribaMode] = useState<TajribaMode | null>(null);
-  const [quickOverlay, setQuickOverlay] = useState<'none' | 'library' | 'ai'>('none');
+  const [quickOverlay, setQuickOverlay] = useState<'none' | 'library' | 'ai' | 'profile'>('none');
   const [selectedLibraryGrade, setSelectedLibraryGrade] =
     useState<LibraryGrade | null>(null);
+  const [studentProfile, setStudentProfile] = useState<StudentProfileRecord | null>(null);
   const [studentAssignments, setStudentAssignments] = useState<
     TeacherAssignmentRecord[]
   >([]);
@@ -321,6 +326,7 @@ export default function LaboratoriesView({
   const [quickQuery, setQuickQuery] = useState('');
 
   useEffect(() => {
+    const unsubProfile = subscribeCurrentStudentProfile(setStudentProfile);
     let unsubAsgn: (() => void) | null = null;
     let unsubFb: (() => void) | null = null;
     const unsubAuth = onAuthStateChanged(auth, (user) => {
@@ -334,6 +340,7 @@ export default function LaboratoriesView({
       );
     });
     return () => {
+      unsubProfile();
       unsubAuth();
       unsubAsgn?.();
       unsubFb?.();
@@ -353,8 +360,15 @@ export default function LaboratoriesView({
     };
   }, [quickModalOpen]);
 
+  const visibleStudentAssignments = useMemo(() => {
+    if (!studentProfile?.grade) return studentAssignments;
+    return studentAssignments.filter(
+      (a) => a.targetGrade === 'Barchasi' || a.targetGrade === studentProfile.grade
+    );
+  }, [studentAssignments, studentProfile?.grade]);
+
   const unreadFeedbackCount = studentFeedbacks.filter((f) => !f.acknowledged).length;
-  const totalTeacherNoticeCount = studentAssignments.length + unreadFeedbackCount;
+  const totalTeacherNoticeCount = visibleStudentAssignments.length + unreadFeedbackCount;
 
   const isAiOpen = viewMode === 'sections' && quickOverlay === 'ai';
 
@@ -544,6 +558,7 @@ export default function LaboratoriesView({
       { id: 'simulator', label: '3D laboratoriya', short: '3D lab', icon: Box },
       { id: 'library', label: 'Kutubxona', short: 'Kutubxona', icon: Library },
       { id: 'ai', label: 'AI ustoz', short: 'AI ustoz', icon: Sparkles },
+      { id: 'profile', label: 'Shaxsiy profil', short: 'Profil', icon: User },
     ];
     if (onOpenTeacherPanel) {
       base.push({
@@ -561,9 +576,11 @@ export default function LaboratoriesView({
       ? 'library'
       : quickOverlay === 'ai'
         ? 'ai'
-        : viewMode === 'simulator'
-          ? 'simulator'
-          : 'sections';
+        : quickOverlay === 'profile'
+          ? 'profile'
+          : viewMode === 'simulator'
+            ? 'simulator'
+            : 'sections';
 
   const handleDockSelect = (id: DockTabId) => {
     if (id === 'sections') {
@@ -583,6 +600,11 @@ export default function LaboratoriesView({
     if (id === 'ai') {
       onChangeViewMode?.('sections');
       setQuickOverlay('ai');
+      return;
+    }
+    if (id === 'profile') {
+      onChangeViewMode?.('sections');
+      setQuickOverlay('profile');
       return;
     }
     if (id === 'teacher') {
@@ -633,12 +655,22 @@ export default function LaboratoriesView({
       },
       {
         id: 'action-ai',
-        title: 'FizLab AI Ustoz (Gemini)',
+        title: 'Basic_Fizika AI Ustoz (Gemini)',
         subtitle: 'Masalalar yechish, rasm tahlili va formulalarni tushuntirish',
         icon: Sparkles,
         run: () => {
           onChangeViewMode?.('sections');
           setQuickOverlay('ai');
+        },
+      },
+      {
+        id: 'action-profile',
+        title: 'Shaxsiy profil',
+        subtitle: 'Ro‘yxatdan o‘tish ma’lumotlari va o‘zlashtirish statistikasi',
+        icon: User,
+        run: () => {
+          onChangeViewMode?.('sections');
+          setQuickOverlay('profile');
         },
       },
     ];
@@ -662,17 +694,21 @@ export default function LaboratoriesView({
     viewMode === 'sections'
       ? quickOverlay === 'library'
         ? 'Kutubxona (7–11-sinf)'
-        : selectedBranchId
-          ? PHYSICS_BRANCHES.find((b) => b.id === selectedBranchId)?.title ?? 'Fizika bo‘limlari'
-          : 'Fizika bo‘limlari'
+        : quickOverlay === 'profile'
+          ? 'Shaxsiy profil'
+          : selectedBranchId
+            ? PHYSICS_BRANCHES.find((b) => b.id === selectedBranchId)?.title ?? 'Fizika bo‘limlari'
+            : 'Fizika bo‘limlari'
       : `${currentMeta.code} · ${currentMeta.shortTitle}`;
 
   const promptPlaceholder =
     quickOverlay === 'library'
       ? 'Qaysi sinf darsligini ochamiz?'
-      : selectedBranchId
-        ? `${PHYSICS_BRANCHES.find((b) => b.id === selectedBranchId)?.title} bo‘yicha tezkor o‘tish...`
-        : 'Fizika bo‘limi, 3D lab yoki AI ustozni qidiring...';
+      : quickOverlay === 'profile'
+        ? 'Shaxsiy profil va natijalar...'
+        : selectedBranchId
+          ? `${PHYSICS_BRANCHES.find((b) => b.id === selectedBranchId)?.title} bo‘yicha tezkor o‘tish...`
+          : 'Fizika bo‘limi, 3D lab yoki AI ustozni qidiring...';
 
   const tempC = Math.round(temperatureK - 273.15);
 
@@ -787,7 +823,7 @@ export default function LaboratoriesView({
         >
           {viewMode === 'sections' ? (
             <>
-              <div className="flex items-center gap-2.5 min-w-0 pl-1">
+              <div className="flex items-center min-w-0 pl-1">
                 <button
                   type="button"
                   onClick={handleGoHome}
@@ -795,20 +831,14 @@ export default function LaboratoriesView({
                   title="Bosh sahifaga qaytish"
                   className="fizlab-brand-home-btn shrink-0"
                 >
-                  <img
-                    src="/logo.png"
-                    alt="FizLab 3D logotipi"
-                    className="h-8 sm:h-9 w-auto object-contain select-none"
-                  />
+                  <span className="flex items-center justify-center h-8 sm:h-9 w-[124px] sm:w-[138px] rounded-full bg-white/95 border border-white/80 shadow-[0_4px_12px_-4px_rgba(0,40,100,0.35)] overflow-hidden px-1">
+                    <img
+                      src="/basic-fizika.webp"
+                      alt="Basic_Fizika logotipi"
+                      className="w-full h-full object-cover object-center select-none"
+                    />
+                  </span>
                 </button>
-                <div className="min-w-0 hidden sm:block">
-                  <strong className="block text-[11px] font-extrabold uppercase tracking-[0.14em] text-[var(--gd-ink)] truncate">
-                    FIZLAB 3D
-                  </strong>
-                  <small className="block text-[10.5px] text-[var(--gd-muted)] truncate">
-                    {contextTitle}
-                  </small>
-                </div>
               </div>
 
               <button
@@ -846,6 +876,24 @@ export default function LaboratoriesView({
                     <span className="gd-notices-dot" aria-hidden="true" />
                   </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onChangeViewMode?.('sections');
+                    setQuickOverlay((prev) => (prev === 'profile' ? 'none' : 'profile'));
+                  }}
+                  aria-label="O‘quvchining shaxsiy profili"
+                  title="Shaxsiy profil"
+                  className={`gd-secondary-pill !min-h-[40px] !px-3 ${
+                    quickOverlay === 'profile' ? '!border-[#BAE6FD]/85 !bg-[#0088FF]/45' : ''
+                  }`}
+                >
+                  <User size={15} className="text-[#BAE6FD]" aria-hidden="true" />
+                  <span className="hidden md:inline max-w-[140px] truncate">
+                    {studentProfile?.displayName || 'Shaxsiy profil'}
+                  </span>
+                </button>
 
                 {onOpenTeacherPanel && (
                   <button
@@ -886,11 +934,13 @@ export default function LaboratoriesView({
                   title="Bosh sahifaga qaytish"
                   className="fizlab-brand-home-btn"
                 >
-                  <img
-                    src="/logo.png"
-                    alt="FizLab 3D logotipi"
-                    className="h-8 sm:h-9 w-auto object-contain select-none"
-                  />
+                  <span className="flex items-center justify-center h-8 sm:h-9 w-[124px] sm:w-[138px] rounded-full bg-white/95 border border-white/80 shadow-[0_4px_12px_-4px_rgba(0,40,100,0.35)] overflow-hidden px-1">
+                    <img
+                      src="/basic-fizika.webp"
+                      alt="Basic_Fizika logotipi"
+                      className="w-full h-full object-cover object-center select-none"
+                    />
+                  </span>
                 </button>
                 <span className="gw-brand-divider" />
                 <span className="gw-personal">{contextTitle}</span>
@@ -983,7 +1033,12 @@ export default function LaboratoriesView({
             {/* Main Spatial Frosted Stage Container */}
             <div className="gd-stage flex-1 min-h-0 flex flex-col overflow-hidden">
               <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-5 pb-20 sm:px-8 sm:pt-7 sm:pb-12">
-                {quickOverlay === 'library' ? (
+                {quickOverlay === 'profile' ? (
+                  <StudentProfileView
+                    profile={studentProfile}
+                    onBackToSections={() => setQuickOverlay('none')}
+                  />
+                ) : quickOverlay === 'library' ? (
                   <LibraryView
                     selectedGrade={selectedLibraryGrade}
                     onSelectGrade={setSelectedLibraryGrade}
@@ -1059,9 +1114,9 @@ export default function LaboratoriesView({
                           </div>
                         )}
 
-                        {studentAssignments.length > 0 && (
+                        {visibleStudentAssignments.length > 0 && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {studentAssignments.map((asgn) => (
+                            {visibleStudentAssignments.map((asgn) => (
                               <button
                                 key={asgn.id}
                                 type="button"
@@ -1547,7 +1602,7 @@ export default function LaboratoriesView({
               <div className="flex items-center gap-2.5">
                 <span className="gd-orb" aria-hidden="true" />
                 <h2 className="font-display text-lg font-extrabold tracking-tight text-[var(--gd-ink)]">
-                  FizLab 3D · Tezkor o‘tish
+                  Basic_Fizika · Tezkor o‘tish
                 </h2>
               </div>
               <button

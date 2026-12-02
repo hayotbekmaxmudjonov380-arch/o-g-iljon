@@ -8,8 +8,10 @@ import {
   Clock,
   FlaskConical,
   MessageSquarePlus,
+  Phone,
   Send,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { PHYSICS_BRANCHES, type PhysicsBranchId } from '../data/physicsBranchesData';
@@ -24,8 +26,10 @@ import {
 import {
   formatRelativeUzbekTime,
   getMasteryBand,
+  STUDENT_GRADES,
   type ActivityLogRecord,
   type FeedbackPriority,
+  type StudentGrade,
   type StudentProfileRecord,
   type StudentStatus,
   type TeacherFeedbackRecord,
@@ -63,6 +67,13 @@ export default function StudentDetailDrawer({
   const [sendingNote, setSendingNote] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [editGrade, setEditGrade] = useState<StudentGrade>(student.grade);
+  const [editGroup, setEditGroup] = useState<string>(student.groupName);
+
+  useEffect(() => {
+    setEditGrade(student.grade);
+    setEditGroup(student.groupName);
+  }, [student.uid, student.grade, student.groupName]);
 
   useEffect(() => {
     const unsubLogs = subscribeRecentActivityLogs(
@@ -89,6 +100,22 @@ export default function StudentDetailDrawer({
       await teacherUpdateStudentStatus(student.uid, { status: nextStatus });
     } catch (err) {
       setFeedbackError(err instanceof Error ? err.message : 'Holatni saqlab bo‘lmadi.');
+    } finally {
+      setSavingStatus(false);
+    }
+  };
+
+  const handlePlacementSave = async () => {
+    if (!editGroup.trim()) return;
+    setSavingStatus(true);
+    setFeedbackError(null);
+    try {
+      await teacherUpdateStudentStatus(student.uid, {
+        grade: editGrade,
+        groupName: editGroup.trim(),
+      });
+    } catch (err) {
+      setFeedbackError(err instanceof Error ? err.message : 'Sinf va guruhni saqlab bo‘lmadi.');
     } finally {
       setSavingStatus(false);
     }
@@ -212,36 +239,96 @@ export default function StudentDetailDrawer({
           </div>
         </div>
 
-        {/* Teacher Status Controls */}
-        <div className="fizlab-neo-well !p-3.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-semibold text-[var(--gd-ink)]">
-            Monitoring holati:{' '}
-            <span className="font-normal text-[var(--gd-muted)]">
-              So‘nggi faollik — {formatRelativeUzbekTime(student.updatedAtMs)}
-            </span>
+        {/* Registration Contact Info */}
+        <div className="fizlab-neo-well !p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Users size={15} className="text-[#60A5FA] shrink-0" />
+            <div className="min-w-0">
+              <div className="text-[11px] text-[var(--gd-muted)]">Ota-onasining ism-familiyasi</div>
+              <div className="font-semibold text-[var(--gd-ink)] truncate">
+                {student.parentFullName || 'Kiritilmagan'}
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { id: 'active', label: 'Faol' },
-                { id: 'idle', label: 'Kutmoqda' },
-                { id: 'needs_help', label: 'Yordam kerak' },
-              ] as const
-            ).map((opt) => (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Phone size={15} className="text-[#60A5FA] shrink-0" />
+            <div className="min-w-0">
+              <div className="text-[11px] text-[var(--gd-muted)]">Telefon raqami</div>
+              <div className="font-mono-tabular font-semibold text-[var(--gd-ink)] truncate">
+                {student.phoneNumber || 'Kiritilmagan'}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Grade & Group Placement + Status Controls */}
+        <div className="fizlab-neo-well !p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-[var(--gd-ink)]">
+              Sinf va guruhga biriktirish
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <LiquidGlassSelect<StudentGrade>
+                value={editGrade}
+                onChange={setEditGrade}
+                ariaLabel="O‘quvchi sinfini tanlash"
+                className="min-w-[120px]"
+                options={STUDENT_GRADES.map((g) => ({ value: g, label: g }))}
+              />
+              <input
+                type="text"
+                value={editGroup}
+                onChange={(e) => setEditGroup(e.target.value)}
+                maxLength={40}
+                placeholder="Guruh (masalan: 9-A)"
+                aria-label="O‘quvchi guruhi"
+                className="fizlab-lib-input !w-28 !py-1.5 !px-3 !text-left text-xs"
+              />
               <button
-                key={opt.id}
                 type="button"
-                disabled={savingStatus}
-                onClick={() => handleStatusChange(opt.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-all ${
-                  student.status === opt.id
-                    ? 'bg-[var(--gd-primary)] text-[var(--gd-primary-ink)] shadow-sm'
-                    : 'bg-[var(--gd-card)] text-[var(--gd-ink)] border border-[var(--gd-line)] hover:bg-[var(--gd-raised)]'
-                }`}
+                disabled={
+                  savingStatus ||
+                  !editGroup.trim() ||
+                  (editGrade === student.grade && editGroup.trim() === student.groupName)
+                }
+                onClick={() => void handlePlacementSave()}
+                className="gd-primary-pill !min-h-[34px] !px-3.5 text-xs disabled:opacity-45"
               >
-                {opt.label}
+                Saqlash
               </button>
-            ))}
+            </div>
+          </div>
+
+          <div className="pt-2.5 border-t border-[var(--gd-line)] flex flex-wrap items-center justify-between gap-2">
+            <div className="text-xs font-semibold text-[var(--gd-ink)]">
+              Monitoring holati:{' '}
+              <span className="font-normal text-[var(--gd-muted)]">
+                So‘nggi faollik — {formatRelativeUzbekTime(student.updatedAtMs)}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'active', label: 'Faol' },
+                  { id: 'idle', label: 'Kutmoqda' },
+                  { id: 'needs_help', label: 'Yordam kerak' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={savingStatus}
+                  onClick={() => handleStatusChange(opt.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-all ${
+                    student.status === opt.id
+                      ? 'bg-[var(--gd-primary)] text-[var(--gd-primary-ink)] shadow-sm'
+                      : 'bg-[var(--gd-card)] text-[var(--gd-ink)] border border-[var(--gd-line)] hover:bg-[var(--gd-raised)]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

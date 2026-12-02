@@ -21,6 +21,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { GRADE_7_THEORY_CONTENT } from '../data/grade7TheoryContent';
+import { GRADE_9_THEORY_CONTENT } from '../data/grade9TheoryContent';
 import type { Grade9TestChapter, Grade9TestTopic, QuizOptionKey } from '../data/grade9TestsData';
 import {
   BRANCH_CURRICULA,
@@ -28,7 +29,6 @@ import {
   BRANCH_EXPERIMENTS,
   BRANCH_FORMULAS,
   BRANCH_MODULES,
-  BRANCH_THEORY_NOTES,
   getBranchById,
   getTestChaptersForBranch,
   type BranchExperimentSpec,
@@ -354,13 +354,14 @@ export default function BranchDetailWorkspace({
   // ==================== 1. NAZARIYA ====================
   if (activeModule === 'nazariya') {
     const curriculumGroups = BRANCH_CURRICULA[branchId];
-    const quickNotes = BRANCH_THEORY_NOTES[branchId];
 
     if (selectedCurriculumTopic) {
       const blocks =
         selectedCurriculumTopic.gradeNumber === 7
           ? GRADE_7_THEORY_CONTENT[selectedCurriculumTopic.id]
-          : undefined;
+          : selectedCurriculumTopic.gradeNumber === 9
+            ? GRADE_9_THEORY_CONTENT[selectedCurriculumTopic.id]
+            : undefined;
 
       return (
         <div className="w-full max-w-[920px] mx-auto pt-1 pb-6 space-y-4">
@@ -459,50 +460,6 @@ export default function BranchDetailWorkspace({
           </div>
         </div>
 
-        {/* Key Theory Notes & Equations */}
-        <div className="space-y-3">
-          {quickNotes.map((note) => (
-            <div key={note.id} className="fizlab-neo-card space-y-3 gw-reveal">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="text-xs font-medium text-[#2563EB] dark:text-[#60A5FA]">
-                    {note.chapterLabel} · {note.readTime}
-                  </div>
-                  <h3 className="fizlab-neo-heading text-base mt-0.5">{note.title}</h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onSelectModule('tajriba');
-                    onSelectTajribaMode('bajarish');
-                  }}
-                  className="rounded-xl border border-[#2563EB]/35 bg-[#2563EB]/12 px-3 py-1.5 text-xs font-semibold text-[#2563EB] dark:border-[#60A5FA]/35 dark:bg-[#60A5FA]/14 dark:text-[#60A5FA] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <FlaskConical size={13} />
-                  <span>Tajribada sinash</span>
-                </button>
-              </div>
-
-              <p className="text-xs sm:text-sm leading-relaxed text-[var(--gd-ink)]">
-                {note.summary}
-              </p>
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {note.keyEquations.map((eq) => (
-                  <div key={eq.expression} className="fizlab-neo-well !p-3 space-y-1">
-                    <div className="font-mono-tabular text-xs font-bold text-[#2563EB] dark:text-[#60A5FA]">
-                      {eq.expression}
-                    </div>
-                    <div className="text-[11px] text-[var(--gd-muted)] leading-snug">
-                      {eq.meaning}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-
         {/* Full Grade Curriculum Topics for this branch */}
         <div className="fizlab-neo-card space-y-4 gw-reveal">
           <h3 className="fizlab-neo-heading text-sm sm:text-base">
@@ -524,7 +481,8 @@ export default function BranchDetailWorkspace({
                     <div className="flex flex-col gap-1.5">
                       {chapter.topics.map((topic) => {
                         const hasReadyContent =
-                          group.gradeNumber === 7 && Boolean(GRADE_7_THEORY_CONTENT[topic.id]);
+                          (group.gradeNumber === 7 && Boolean(GRADE_7_THEORY_CONTENT[topic.id])) ||
+                          (group.gradeNumber === 9 && Boolean(GRADE_9_THEORY_CONTENT[topic.id]));
                         return (
                           <button
                             key={topic.id}
@@ -1363,7 +1321,7 @@ export default function BranchDetailWorkspace({
                   Gemini Yordamchi
                 </div>
                 <div className="fizlab-neo-heading text-sm sm:text-base">
-                  FizLab AI Ustoz
+                  Basic_Fizika AI Ustoz
                 </div>
               </div>
             </div>

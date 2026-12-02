@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Kristall va amorf jismlar ichki tuzilishi">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" rx="14" fill="#FFFFFF"/>
+  <rect x="8" y="8" width="624" height="344" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Kristall va amorf jismlar ichki tuzilishi</text>
+  <line x1="24" y1="46" x2="616" y2="46" stroke="#E2E8F0" stroke-width="1.5"/>
+
+    <rect x="45" y="70" width="255" height="230" rx="10" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.5"/>
+    <text x="172" y="96" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#1E40AF">1. Kristall (uzoq tartib)</text>
+    <line x1="96" y1="135" x2="146" y2="135" stroke="#93C5FD" stroke-width="2"/>
+              <line x1="96" y1="135" x2="96" y2="183" stroke="#93C5FD" stroke-width="2"/>
+              <circle cx="96" cy="135" r="9" fill="#2563EB"/><line x1="146" y1="135" x2="196" y2="135" stroke="#93C5FD" stroke-width="2"/>
+              <line x1="146" y1="135" x2="146" y2="183" stroke="#93C5FD" stroke-width="2"/>
+              <circle cx="146" cy="135" r="9" fill="#2563EB"/><line x1="196" y1="135" x2="246" y2="135" stroke="#93C5FD" stroke-width="2"/>
+              <line x1="196" y1="135" x2="196" y2="183" stroke="#93C5FD" stroke-width="2"/>
+              <circle cx="196" cy="135" r="9" fill="#2563EB"/>
+              <line x1="246" y1="135" x2="246" y2="183" stroke="#93C5FD" stroke-width="2"/>
+              <circle cx="246" cy="135" r="9" fill="#2563EB"/><line x1="96" y1="183" x2="146" y2="183" stroke="#93C5FD" stroke-width="2"/>
+              <line x1="96" y1="183" x2="96" y2="231" stroke="#93C5FD" stroke-width="2"/>
+              <circle cx="96" cy="183" r="9" fill="#2563EB"/><line x1="146" y1="183" x2="196" y2="183" stroke="#93C5FD" stroke-width="2"/>
+              <line x1="146" y1="183" x2="146" y2="231" stroke="#93C5FD" stroke-width="2"/>
+              <circle cx="146" cy="183" r="9" fill="#2563EB"/><line x1="196" y1="183" x2="246" y2="183" stroke="#93C5FD" stroke-width="2"/>
+              <line x1="196" y1="183" x2="196" y2="231" stroke="#93C5FD" stroke-width="2"/>
+              <circle cx="196" cy="183" r="9" fill="#2563EB"/>
+              <line x1="246" y1="183" x2="246" y2="231" stroke="#93C5FD" stroke-width="2"/>
+              <circle cx="246" cy="183" r="9" fill="#2563EB"/><line x1="96" y1="231" x2="146" y2="231" stroke="#93C5FD" stroke-width="2"/>
+
+              <circle cx="96" cy="231" r="9" fill="#2563EB"/><line x1="146" y1="231" x2="196" y2="231" stroke="#93C5FD" stroke-width="2"/>
+
+              <circle cx="146" cy="231" r="9" fill="#2563EB"/><line x1="196" y1="231" x2="246" y2="231" stroke="#93C5FD" stroke-width="2"/>
+
+              <circle cx="196" cy="231" r="9" fill="#2563EB"/>
+
+              <circle cx="246" cy="231" r="9" fill="#2563EB"/>
+    <text x="172" y="274" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">Aniq erish temperaturasi,</text>
+    <text x="172" y="290" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">monokristallarda anizotropiya</text>
+
+    <rect x="340" y="70" width="255" height="230" rx="10" fill="#FEFCE8" stroke="#FACC15" stroke-width="1.5"/>
+    <text x="467" y="96" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#A16207">2. Amorf (tartibsiz)</text>
+    <circle cx="390" cy="138" r="9" fill="#D97706"/><circle cx="442" cy="126" r="9" fill="#D97706"/><circle cx="498" cy="145" r="9" fill="#D97706"/><circle cx="545" cy="132" r="9" fill="#D97706"/><circle cx="405" cy="182" r="9" fill="#D97706"/><circle cx="465" cy="175" r="9" fill="#D97706"/><circle cx="518" cy="192" r="9" fill="#D97706"/><circle cx="552" cy="186" r="9" fill="#D97706"/><circle cx="382" cy="228" r="9" fill="#D97706"/><circle cx="435" cy="235" r="9" fill="#D97706"/><circle cx="490" cy="224" r="9" fill="#D97706"/><circle cx="540" cy="240" r="9" fill="#D97706"/>
+    <text x="467" y="274" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">Aniq erish temperaturasi yo‘q,</text>
+    <text x="467" y="290" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">izotrop va yumshoq oquvchan</text>
+
+</svg>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Izobarik jarayon (p = const) — Gey–Lyussak qonuni">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" rx="14" fill="#FFFFFF"/>
+  <rect x="8" y="8" width="624" height="344" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Izobarik jarayon (p = const) — Gey–Lyussak qonuni</text>
+  <line x1="24" y1="46" x2="616" y2="46" stroke="#E2E8F0" stroke-width="1.5"/>
+
+    <line x1="80" y1="285" x2="540" y2="285" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowDark)"/>
+    <line x1="80" y1="285" x2="80" y2="75" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowDark)"/>
+    <text x="552" y="290" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#0F172A">T (K)</text>
+    <text x="58" y="80" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#0F172A">V</text>
+
+    <!-- Isobars -->
+    <line x1="80" y1="285" x2="145" y2="232" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 4"/>
+    <line x1="145" y1="232" x2="365" y2="85" stroke="#2563EB" stroke-width="3"/>
+    <text x="372" y="95" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#2563EB">p₁ (kichikroq bosim)</text>
+
+    <line x1="80" y1="285" x2="180" y2="245" stroke="#0D9488" stroke-width="2" stroke-dasharray="5 4"/>
+    <line x1="180" y1="245" x2="465" y2="132" stroke="#0D9488" stroke-width="3"/>
+    <text x="470" y="140" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F766E">p₂ &gt; p₁</text>
+
+    <rect x="355" y="195" width="235" height="68" rx="10" fill="#F0FDFA" stroke="#5EEAD4"/>
+    <text x="472" y="222" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#0F766E">V₁ / T₁ = V₂ / T₂</text>
+    <text x="472" y="245" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">Grafik: izobara (koordinata boshidan)</text>
+    <text x="315" y="325" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="600" fill="#334155">O‘zgarmas bosimda gaz hajmi mutlaq temperaturaga to‘g‘ri proporsional</text>
+
+</svg>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Gaz molekulalarining tezliklar bo‘yicha taqsimoti (Maksvell taqsimoti)">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" rx="14" fill="#FFFFFF"/>
+  <rect x="8" y="8" width="624" height="344" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Gaz molekulalarining tezliklar bo‘yicha taqsimoti (Maksvell taqsimoti)</text>
+  <line x1="24" y1="46" x2="616" y2="46" stroke="#E2E8F0" stroke-width="1.5"/>
+
+    <line x1="70" y1="290" x2="570" y2="290" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowDark)"/>
+    <line x1="70" y1="290" x2="70" y2="75" stroke="#0F172A" stroke-width="2" marker-end="url(#arrowDark)"/>
+    <text x="580" y="294" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#0F172A">v</text>
+    <text x="45" y="75" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">ΔN/N</text>
+
+    <!-- T1 curve (narrower, taller) -->
+    <path d="M 70 290 Q 150 280 190 120 Q 225 78 275 180 Q 335 280 460 289" fill="none" stroke="#2563EB" stroke-width="3"/>
+    <text x="225" y="96" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#2563EB">T₁ (sovuqroq)</text>
+
+    <!-- T2 curve (wider, lower) -->
+    <path d="M 70 290 Q 190 285 280 165 Q 340 135 415 210 Q 485 278 555 288" fill="none" stroke="#DC2626" stroke-width="3"/>
+    <text x="365" y="148" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#DC2626">T₂ &gt; T₁ (issiqroq)</text>
+
+    <line x1="218" y1="104" x2="218" y2="290" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="218" y="310" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#2563EB">v₁</text>
+    <line x1="335" y1="150" x2="335" y2="290" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="335" y="310" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" fill="#DC2626">v₂</text>
+    <text x="320" y="336" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="12" fill="#334155">O‘rtacha kvadratik tezlik:  v̄ = √(3 k T / m₀) = √(3 R T / M)</text>
+
+</svg>

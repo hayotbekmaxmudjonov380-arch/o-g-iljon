@@ -591,13 +591,15 @@ export default function AiSectionView({
               onClick={onGoHome ?? onBack}
               className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-2 py-1 transition hover:bg-[var(--gd-raised)]"
               title="Bosh sahifaga qaytish"
-              aria-label="FizLab 3D bosh sahifaga qaytish"
+              aria-label="Basic_Fizika bosh sahifaga qaytish"
             >
-              <img
-                src="/logo.png"
-                alt="FizLab 3D"
-                className="h-7 w-auto object-contain sm:h-8"
-              />
+              <span className="flex items-center justify-center h-8 w-[120px] sm:w-[132px] rounded-full bg-white/95 border border-white/75 shadow-sm overflow-hidden px-1">
+                <img
+                  src="/basic-fizika.webp"
+                  alt="Basic_Fizika"
+                  className="w-full h-full object-cover object-center select-none"
+                />
+              </span>
             </button>
 
             <div className="h-5 w-px bg-[var(--gd-line)]" />
@@ -612,7 +614,7 @@ export default function AiSectionView({
               <div className="hidden min-w-0 sm:block">
                 <div className="flex items-center gap-2">
                   <h1 className="font-display truncate text-base font-semibold">
-                    FizLab AI
+                    Basic_Fizika AI
                   </h1>
                   <span className="text-[11px] font-semibold text-[#2563EB] dark:text-[#60A5FA]">
                     · Gemini
@@ -782,7 +784,7 @@ export default function AiSectionView({
                 </div>
 
                 <h2 className="font-display text-xl font-bold tracking-tight sm:text-2xl">
-                  FizLab AI — Shaxsiy fizika ustozi
+                  Basic_Fizika AI — Shaxsiy fizika ustozi
                 </h2>
                 <p className="mt-2 max-w-lg text-sm leading-relaxed text-[var(--gd-muted)]">
                   Masala shartini yozing, daftaringizdagi chizma rasmini yuklang
@@ -859,7 +861,7 @@ export default function AiSectionView({
                       <div className="glass-panel-subtle min-w-0 flex-1 rounded-2xl rounded-tl-md px-4 py-3 sm:px-5 sm:py-3.5">
                         <div className="mb-1.5 flex items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold uppercase tracking-wide text-[#2563EB] dark:text-[#60A5FA]">
-                            FizLab AI ·{' '}
+                            Basic_Fizika AI ·{' '}
                             {msg.mode === 'deep' ? 'Chuqur tahlil' : 'Tezkor'}
                           </span>
                           {!msg.isStreaming && msg.text.trim().length > 0 && (

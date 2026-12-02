@@ -107,11 +107,13 @@ export default function Sidebar({
                 aria-label="Bosh sahifaga qaytish"
                 className="bg-transparent border-0 p-0 cursor-pointer flex items-center"
               >
-                <img
-                  src="/logo.png"
-                  alt="FizLab 3D"
-                  className="h-8 w-auto object-contain select-none"
-                />
+                <span className="flex items-center justify-center h-8 w-[124px] rounded-full bg-white/95 border border-white/75 shadow-sm overflow-hidden px-1">
+                  <img
+                    src="/basic-fizika.webp"
+                    alt="Basic_Fizika"
+                    className="w-full h-full object-cover object-center select-none"
+                  />
+                </span>
               </button>
               <div className="text-[11px] text-[var(--gd-muted)] truncate">
                 {username} · Molekulyar fizika

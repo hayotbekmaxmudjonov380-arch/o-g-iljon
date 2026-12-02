@@ -11,6 +11,7 @@ import { GRADE_9_CURRICULUM } from '../data/grade9Curriculum';
 import { GRADE_10_CURRICULUM } from '../data/grade10Curriculum';
 import { GRADE_11_CURRICULUM } from '../data/grade11Curriculum';
 import { GRADE_7_THEORY_CONTENT } from '../data/grade7TheoryContent';
+import { GRADE_9_THEORY_CONTENT } from '../data/grade9TheoryContent';
 import TopicContent from './TopicContent';
 
 export const THEORY_GRADES = [7, 8, 9, 10, 11] as const;
@@ -91,7 +92,9 @@ export default function TheoryGradesView({
     const topicBlocks =
       selectedGrade === 7
         ? GRADE_7_THEORY_CONTENT[selectedTopic.topic.id]
-        : undefined;
+        : selectedGrade === 9
+          ? GRADE_9_THEORY_CONTENT[selectedTopic.topic.id]
+          : undefined;
 
     return (
       <div
@@ -142,7 +145,7 @@ export default function TheoryGradesView({
                   {selectedGrade}-sinf mavzu konspekti tayyorlanmoqda
                 </h3>
                 <p className="max-w-md text-xs sm:text-sm leading-relaxed text-[var(--gd-muted)]">
-                  Ushbu mavzuning to‘liq nazariy matni tez orada joylanadi. Hozircha 7-sinf to‘liq nazariy darslaridan yoki Kutubxonadagi PDF darsliklardan foydalanishingiz mumkin.
+                  Ushbu mavzuning to‘liq nazariy matni tez orada joylanadi. Hozircha 7-sinf va 9-sinf to‘liq nazariy darslaridan yoki Kutubxonadagi PDF darsliklardan foydalanishingiz mumkin.
                 </p>
                 <button
                   type="button"

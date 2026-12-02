@@ -7,6 +7,7 @@ import {
   signOutFirebaseMonitoring,
   syncLocalStudentSession,
   syncSignedInStudentProfile,
+  unlockTeacherPanelSession,
 } from './boshqaruv paneli/teacherService';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import ExercisesView from './components/ExercisesView';
@@ -14,13 +15,14 @@ import FormulasView from './components/FormulasView';
 import IntroPortal from './components/IntroPortal';
 import LaboratoriesView from './components/LaboratoriesView';
 import LibraryView from './components/LibraryView';
-import LoginPage from './components/LoginPage';
+import LoginPage, { type LoginSuccessOptions } from './components/LoginPage';
 import TheoryView from './components/TheoryView';
 import { FizLabTheme, LabExperimentId, WorkspaceSection } from './types/fizlab';
 
 const SOLVED_STORAGE_KEY = 'fizlab_solved_exercises_v1';
 const THEME_STORAGE_KEY = 'fizlab_theme_v1';
 const AUTH_STORAGE_KEY = 'fizlab_auth_user_v1';
+const AUTH_ROLE_STORAGE_KEY = 'fizlab_auth_role_v1';
 
 export default function App() {
   const [theme, setTheme] = useState<FizLabTheme>(() => {
@@ -40,9 +42,32 @@ export default function App() {
     }
   });
 
-  const [showIntro, setShowIntro] = useState(true);
-  const [activeSection, setActiveSection] =
-    useState<WorkspaceSection>('laboratoriya');
+  const [authRole, setAuthRole] = useState<'student' | 'teacher'>(() => {
+    try {
+      return sessionStorage.getItem(AUTH_ROLE_STORAGE_KEY) === 'teacher'
+        ? 'teacher'
+        : 'student';
+    } catch {
+      return 'student';
+    }
+  });
+
+  const [showIntro, setShowIntro] = useState<boolean>(() => {
+    try {
+      return !sessionStorage.getItem(AUTH_STORAGE_KEY);
+    } catch {
+      return true;
+    }
+  });
+  const [activeSection, setActiveSection] = useState<WorkspaceSection>(() => {
+    try {
+      return sessionStorage.getItem(AUTH_ROLE_STORAGE_KEY) === 'teacher'
+        ? 'boshqaruv'
+        : 'laboratoriya';
+    } catch {
+      return 'laboratoriya';
+    }
+  });
   const [activeLab, setActiveLab] = useState<LabExperimentId>('gas-laws');
   const [labViewMode, setLabViewMode] = useState<'sections' | 'simulator'>(
     'sections'
@@ -115,26 +140,34 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (authUser && !auth.currentUser) {
+    if (authUser && authRole === 'student' && !auth.currentUser) {
       syncLocalStudentSession(authUser);
     }
-  }, [authUser]);
+  }, [authUser, authRole]);
 
   const handleLoginSuccess = useCallback(
-    (user: string, options?: { openTeacherPanel?: boolean }) => {
+    (user: string, options?: LoginSuccessOptions) => {
+      const nextRole: 'student' | 'teacher' = options?.openTeacherPanel
+        ? 'teacher'
+        : 'student';
       setAuthUser(user);
+      setAuthRole(nextRole);
       setAiFullScreen(false);
       try {
         sessionStorage.setItem(AUTH_STORAGE_KEY, user);
+        sessionStorage.setItem(AUTH_ROLE_STORAGE_KEY, nextRole);
       } catch {
         // Ignore storage errors
       }
       if (options?.openTeacherPanel) {
+        unlockTeacherPanelSession();
         setActiveSection('boshqaruv');
         setShowIntro(false);
       } else {
-        syncLocalStudentSession(user);
-        setShowIntro(true);
+        syncLocalStudentSession(user, options?.studentRegistration);
+        setActiveSection('laboratoriya');
+        setLabViewMode('sections');
+        setShowIntro(options?.openStudentWorkspace ? false : true);
       }
     },
     []
@@ -142,6 +175,7 @@ export default function App() {
 
   const handleLogout = useCallback(() => {
     setAuthUser(null);
+    setAuthRole('student');
     setAiFullScreen(false);
     setShowIntro(true);
     setActiveSection('laboratoriya');
@@ -149,6 +183,7 @@ export default function App() {
     void signOutFirebaseMonitoring().catch(() => {});
     try {
       sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      sessionStorage.removeItem(AUTH_ROLE_STORAGE_KEY);
     } catch {
       // Ignore storage errors
     }
@@ -234,7 +269,10 @@ export default function App() {
                 viewMode={labViewMode}
                 onChangeViewMode={setLabViewMode}
                 onAiModeChange={setAiFullScreen}
-                onOpenTeacherPanel={() => setActiveSection('boshqaruv')}
+                onOpenTeacherPanel={() => {
+                  unlockTeacherPanelSession();
+                  setActiveSection('boshqaruv');
+                }}
               />
             )}
           </main>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Kalorimetr tuzilishi va issiqlik muvozanati">
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrowDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F172A"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#DC2626"/>
+    </marker>
+  </defs>
+  <rect width="640" height="360" rx="14" fill="#FFFFFF"/>
+  <rect x="8" y="8" width="624" height="344" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+  <text x="26" y="34" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">Kalorimetr tuzilishi va issiqlik muvozanati</text>
+  <line x1="24" y1="46" x2="616" y2="46" stroke="#E2E8F0" stroke-width="1.5"/>
+
+    <!-- Outer vessel -->
+    <rect x="65" y="95" width="170" height="195" rx="8" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+    <rect x="90" y="115" width="120" height="150" rx="6" fill="#FFFFFF" stroke="#64748B" stroke-width="1.5"/>
+    <rect x="92" y="170" width="116" height="93" fill="#BAE6FD"/>
+    <!-- Thermometer & Stirrer -->
+    <rect x="125" y="65" width="8" height="165" rx="4" fill="#EF4444" stroke="#991B1B" stroke-width="1"/>
+    <line x1="170" y1="70" x2="170" y2="235" stroke="#334155" stroke-width="3"/>
+    <line x1="155" y1="235" x2="185" y2="235" stroke="#334155" stroke-width="3"/>
+    <text x="150" y="315" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Kalorimetr</text>
+
+    <!-- Heat balance explanation -->
+    <rect x="275" y="80" width="330" height="225" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="440" y="112" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#1E40AF">Issiqlik muvozanati tenglamasi</text>
+    <rect x="298" y="130" width="284" height="45" rx="8" fill="#FEE2E2" stroke="#FCA5A5"/>
+    <text x="440" y="158" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#991B1B">Issiq jism bergan issiqlik: Q₁ = c₁ m₁ (t₁ − t)</text>
+    <rect x="298" y="188" width="284" height="45" rx="8" fill="#DBEAFE" stroke="#93C5FD"/>
+    <text x="440" y="216" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#1E40AF">Sovuq jism olgan issiqlik: Q₂ = c₂ m₂ (t − t₂)</text>
+    <text x="440" y="266" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="15" font-weight="700" fill="#0F766E">Q_berilgan = Q_olingan   (Q₁ + Q₂ = 0)</text>
+
+</svg>
