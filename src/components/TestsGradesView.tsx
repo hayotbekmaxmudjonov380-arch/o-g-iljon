@@ -19,6 +19,10 @@ import {
   evaluateTopicQuiz,
   QUIZ_OPTION_KEYS,
 } from '../utils/quizEngine';
+import {
+  recordStudentActivityEvent,
+  updateStudentLiveNavigation,
+} from '../boshqaruv paneli/teacherService';
 
 export const TEST_GRADES = [7, 8, 9, 10, 11] as const;
 export type TestGrade = (typeof TEST_GRADES)[number];
@@ -69,6 +73,11 @@ export default function TestsGradesView({
     setCurrentIdx(0);
     setSelectedAnswers({});
     setSubmitted(false);
+    void updateStudentLiveNavigation(
+      'molekulyar',
+      'testlar',
+      `Test: ${topic.title}`
+    ).catch(() => {});
   };
 
   const resetCurrentQuiz = () => {
@@ -97,6 +106,14 @@ export default function TestsGradesView({
       selectedAnswers
     );
     setSubmitted(true);
+
+    void recordStudentActivityEvent({
+      branchId: 'molekulyar',
+      moduleType: 'testlar',
+      actionTitle: selectedTopic.topic.title,
+      kind: 'test',
+      scorePercent: result.percentage,
+    }).catch(() => {});
 
     setSavedScores((prev) => {
       const existing = prev[selectedTopic.topic.id];

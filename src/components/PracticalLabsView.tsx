@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Atom,
@@ -15,6 +15,7 @@ import {
   type PracticalLabId,
 } from '../data/practicalLabsData';
 import type { FizLabTheme } from '../types/fizlab';
+import { updateStudentLiveNavigation } from '../boshqaruv paneli/teacherService';
 import HeatEquilibriumPractical from './practicals/HeatEquilibriumPractical';
 import MoleculeSizePractical from './practicals/MoleculeSizePractical';
 
@@ -34,6 +35,14 @@ export default function PracticalLabsView({
 }: PracticalLabsViewProps) {
   const [selectedId, setSelectedId] = useState<PracticalLabId | null>(null);
   const activeLab = getPracticalLabById(selectedId);
+
+  useEffect(() => {
+    void updateStudentLiveNavigation(
+      'molekulyar',
+      'tajriba',
+      activeLab ? `Amaliy ish: ${activeLab.shortTitle}` : 'Amaliy mashg‘ulotlar ro‘yxati'
+    ).catch(() => {});
+  }, [activeLab]);
 
   if (activeLab) {
     const ActiveIcon = PRACTICAL_ICONS[activeLab.id];
@@ -85,9 +94,9 @@ export default function PracticalLabsView({
 
         <div className="fizlab-neo-card fizlab-quiz-scope gw-reveal">
           {activeLab.id === 'molecule-size' ? (
-            <MoleculeSizePractical theme={theme} />
+            <MoleculeSizePractical branchId="molekulyar" theme={theme} />
           ) : (
-            <HeatEquilibriumPractical />
+            <HeatEquilibriumPractical branchId="molekulyar" />
           )}
         </div>
 

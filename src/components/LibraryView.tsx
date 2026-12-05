@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -23,6 +23,10 @@ import {
   groupLibraryBooksByClass,
   type LibraryClassFilter,
 } from '../utils/libraryReader';
+import {
+  recordStudentActivityEvent,
+  updateStudentLiveNavigation,
+} from '../boshqaruv paneli/teacherService';
 import PdfBookReader from './PdfBookReader';
 
 const LAST_PAGE_STORAGE_KEY = 'fizlab_library_last_pages_v1';
@@ -96,11 +100,29 @@ export default function LibraryView({
     number | undefined
   >(undefined);
 
+  const loggedBooksRef = useRef<Set<number>>(new Set());
+
   const activeGrade =
     controlledGrade !== undefined ? controlledGrade : internalGrade;
 
   const setActiveGrade = (grade: LibraryGrade | null, page?: number) => {
     setReaderInitialPage(page);
+    if (grade !== null) {
+      const book = getLibraryBookByGrade(grade);
+      const label = book
+        ? `Kutubxona: ${grade}-sinf · ${book.title}`
+        : `Kutubxona: ${grade}-sinf darsligi`;
+      void updateStudentLiveNavigation('boshqa', 'nazariya', label).catch(() => {});
+      if (!loggedBooksRef.current.has(grade)) {
+        loggedBooksRef.current.add(grade);
+        void recordStudentActivityEvent({
+          branchId: 'boshqa',
+          moduleType: 'nazariya',
+          actionTitle: label,
+          kind: 'theory',
+        }).catch(() => {});
+      }
+    }
     if (onSelectGrade) {
       onSelectGrade(grade);
     } else {

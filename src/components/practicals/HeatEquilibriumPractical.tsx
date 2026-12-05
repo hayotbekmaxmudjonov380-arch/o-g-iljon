@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -8,6 +8,11 @@ import {
   Thermometer,
   XCircle,
 } from 'lucide-react';
+import type { PhysicsBranchId } from '../../data/physicsBranchesData';
+import {
+  recordStudentActivityEvent,
+  updateStudentLiveNavigation,
+} from '../../boshqaruv paneli/teacherService';
 import {
   computeHeatEquilibrium,
   formatFixed,
@@ -145,7 +150,11 @@ function BeakerPanel({
   );
 }
 
-export default function HeatEquilibriumPractical() {
+export default function HeatEquilibriumPractical({
+  branchId = 'molekulyar',
+}: {
+  branchId?: PhysicsBranchId;
+} = {}) {
   const [hotMass, setHotMass] = useState(200);
   const [hotTemp, setHotTemp] = useState(80);
   const [coldMass, setColdMass] = useState(300);
@@ -156,6 +165,8 @@ export default function HeatEquilibriumPractical() {
     status: 'correct' | 'wrong';
     message: string;
   } | null>(null);
+  const attemptsRef = useRef(0);
+  const recordedRef = useRef(false);
 
   const result = computeHeatEquilibrium({
     hotMassG: hotMass,
@@ -188,11 +199,29 @@ export default function HeatEquilibriumPractical() {
         status: 'correct',
         message: `To‘g‘ri! Aralashma ${formatFixed(result.equilibriumTempC, 1)}°C da issiqlik muvozanatiga keladi.`,
       });
+      if (!recordedRef.current) {
+        recordedRef.current = true;
+        const scorePercent =
+          attemptsRef.current === 0 ? 100 : Math.max(70, 100 - attemptsRef.current * 10);
+        void recordStudentActivityEvent({
+          branchId,
+          moduleType: 'tajriba',
+          actionTitle: 'Amaliy ish: Issiqlik muvozanati',
+          kind: 'experiment',
+          scorePercent,
+        }).catch(() => {});
+      }
     } else {
+      attemptsRef.current += 1;
       setFeedback({
         status: 'wrong',
         message: `Taxminingiz aniq emas. To‘g‘ri javob: ${formatFixed(result.equilibriumTempC, 1)}°C. Formulani tekshiring: t = (m₁t₁ + m₂t₂)/(m₁ + m₂).`,
       });
+      void updateStudentLiveNavigation(
+        branchId,
+        'tajriba',
+        'Issiqlik muvozanati · tajribani qayta tekshirmoqda'
+      ).catch(() => {});
     }
   };
 
@@ -200,6 +229,7 @@ export default function HeatEquilibriumPractical() {
     setPrediction('');
     setMixed(false);
     setFeedback(null);
+    recordedRef.current = false;
   };
 
   const thermometerPercent = Math.min(

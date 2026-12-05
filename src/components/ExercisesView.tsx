@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
@@ -9,6 +9,10 @@ import {
 } from 'lucide-react';
 import { PHYSICS_EXERCISES } from '../data/molecularPhysicsData';
 import { ExerciseDifficulty } from '../types/fizlab';
+import {
+  recordStudentActivityEvent,
+  updateStudentLiveNavigation,
+} from '../boshqaruv paneli/teacherService';
 
 interface ExercisesViewProps {
   solvedIds: string[];
@@ -30,6 +34,8 @@ export default function ExercisesView({
   >({});
   const [openHints, setOpenHints] = useState<Record<string, boolean>>({});
   const [openSolutions, setOpenSolutions] = useState<Record<string, boolean>>({});
+  const attemptsRef = useRef<Record<string, number>>({});
+  const recordedRef = useRef<Set<string>>(new Set());
 
   const exercises = useMemo(() => {
     if (diffFilter === 'Barchasi') return PHYSICS_EXERCISES;
@@ -67,7 +73,21 @@ export default function ExercisesView({
           message: `To‘g‘ri javob! (${ex.targetSymbol} = ${ex.expectedAnswer} ${ex.targetUnit})`,
         },
       }));
+      if (!recordedRef.current.has(id)) {
+        recordedRef.current.add(id);
+        const attempts = attemptsRef.current[id] ?? 0;
+        const scorePercent =
+          attempts === 0 ? 100 : Math.max(60, 100 - attempts * 15);
+        void recordStudentActivityEvent({
+          branchId: 'molekulyar',
+          moduleType: 'amaliy',
+          actionTitle: `Masala #${ex.number}: ${ex.title}`,
+          kind: 'exercise',
+          scorePercent,
+        }).catch(() => {});
+      }
     } else {
+      attemptsRef.current[id] = (attemptsRef.current[id] ?? 0) + 1;
       setFeedback((prev) => ({
         ...prev,
         [id]: {
@@ -76,6 +96,11 @@ export default function ExercisesView({
             'Natija kutilgan qiymatdan farq qiladi. Birliklarni (SI) va formulani qayta tekshiring.',
         },
       }));
+      void updateStudentLiveNavigation(
+        'molekulyar',
+        'amaliy',
+        `Masala #${ex.number}: yechim tekshirilmoqda`
+      ).catch(() => {});
     }
   };
 
